@@ -1,0 +1,17 @@
+{
+  "name": "ho-guom",
+  "version": "1.0.0",
+  "description": "Sa bàn Hồ Gươm thu nhỏ dựng hoàn toàn bằng code three.js",
+  "main": "src/main.js",
+  "scripts": {
+    "serve": "python3 serve.py 8765",
+    "shot": "./shot.sh full"
+  },
+  "keywords": [],
+  "author": "",
+  "dependencies": {
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0"
+  },
+  "private": true
+}
