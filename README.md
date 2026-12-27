@@ -14,7 +14,7 @@ Kể cả texture (gạch, ngói, lá cây, biển hiệu) cũng được vẽ b
 - **Phố xung quanh:** Bưu điện Hà Nội, Nhà thờ Lớn, Hàm Cá Mập, Tràng Tiền Plaza, đền Bà Kiệu.
 - **Nhà ống:** cửa hàng ở tầng trệt có không gian bên trong, ban công chuồng cọp, bồn nước inox trên mái.
 - **Vỉa hè:** xe máy, trà đá ghế nhựa, cột điện dây chằng chịt, xích lô, xe đạp chở hoa, xe điện.
-- **Thời điểm trong ngày:** ban ngày, chiều tà và đêm có phố lên đèn.
+- **Theo giờ thật:** mặc định mặt trời chạy theo đồng hồ của người xem, theo độ cao mặt trời thật ở Hà Nội đúng ngày hôm đó. Buổi chiều muộn là chiều tà, buổi tối thì phố lên đèn. Các nút Ban ngày, Chiều tà, Phố lên đèn để chọn tay; nút 🕒 để quay lại giờ thật.
 
 ## Điều khiển
 
@@ -26,6 +26,7 @@ Kể cả texture (gạch, ngói, lá cây, biển hiệu) cũng được vẽ b
 | Cuộn chuột | Tiến hoặc lùi về phía con trỏ |
 | W A S D / phím mũi tên | Đi; Q E để quay, R F để lên xuống, giữ Shift để đi nhanh |
 | Menu **📍 Đến nơi…** | Bay tới một công trình |
+| `?t=17:20` trên địa chỉ | Giả lập giờ để xem thử |
 | **🚶 Dạo quanh hồ** | Tour tự động khoảng 4,5 phút, đi quanh hồ và các phố; Esc để dừng |
 
 ![Tour dạo quanh hồ](docs/tour.jpg)

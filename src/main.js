@@ -149,7 +149,34 @@ function setTod(tod, force = false) {
     lastEnvTod = env.tod;
   }
 }
-setTod(0.4, true);
+// ---------- real clock ----------
+// The viewer's clock drives the sun: compute the real solar elevation over Hà Nội (21°N, 105.85°E, UTC+7)
+// for that date and time, then put the scene's sun at the same height (+5°, because the scene starts to
+// darken while the sun is still ~7° up, whereas the real sky is bright until sunset).
+const LAT = 21.03 * Math.PI / 180, R2D = 180 / Math.PI;
+function sunTimes(d) {
+  const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  const decl = 23.44 / R2D * Math.sin(2 * Math.PI * (284 + doy) / 365);
+  const h0 = Math.acos(clamp((Math.sin(-0.83 / R2D) - Math.sin(LAT) * Math.sin(decl)) / (Math.cos(LAT) * Math.cos(decl)), -1, 1));
+  const half = h0 / Math.PI * 12; // hours from solar noon to sunset
+  const B = 2 * Math.PI * (doy - 81) / 364, eot = (9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B)) / 60;
+  const noon = 12 + (105 - 105.85) / 15 - eot; // UTC+7 meridian is 105°E
+  return { rise: noon - half, set: noon + half, noon, decl };
+}
+const clockOffset = (() => { const t = params.get('t'); if (!t) return 0; const [h, m = 0] = t.split(':').map(Number); const n = new Date(); return ((h * 60 + m) - (n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60)) * 6e4; })();
+const now = () => new Date(Date.now() + clockOffset);
+function sunElev(d = now()) {
+  const h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  const { noon, decl } = sunTimes(d); const H = (h - noon) * 15 / R2D;
+  return { e: Math.asin(Math.sin(LAT) * Math.sin(decl) + Math.cos(LAT) * Math.cos(decl) * Math.cos(H)) * R2D, pm: h > noon };
+}
+function clockTod(d = now()) {
+  const { e, pm } = sunElev(d);
+  const a = Math.asin(clamp((e + 5) / 68, -1, 1)) / (2 * Math.PI); // scene: elevation = 68° · sin(2π(tod − 0.25))
+  return pm ? 0.75 - a : 0.25 + a;
+}
+let realTime = !SHOT, lastClock = 0;
+setTod(realTime ? clockTod() : 0.4, true);
 
 // shadow camera follows the view target; tighter when close
 function fitShadow() {
@@ -353,12 +380,20 @@ addEventListener('keydown', e => { if (e.code === 'Escape') stopTour(); });
 
 // ---------- UI ----------
 let autoTime = false;
+const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+function markTime(id) {
+  for (const b of document.querySelectorAll('#ui .time')) b.classList.toggle('on', b.id === id);
+  const r = document.getElementById('real'); if (r) r.textContent = realTime ? '🕒 ' + hhmm(now()) : '🕒 Giờ thật';
+}
 const ui = document.getElementById('ui');
 if (ui) {
-  ui.querySelector('#day').onclick = () => { autoTime = false; setTod(0.4, true); };
-  ui.querySelector('#dusk').onclick = () => { autoTime = false; setTod(0.738, true); };
-  ui.querySelector('#night').onclick = () => { autoTime = false; setTod(0.88, true); };
-  ui.querySelector('#auto').onclick = () => { autoTime = !autoTime; };
+  const manual = (tod, btn) => { autoTime = false; realTime = false; setTod(tod, true); markTime(btn); };
+  ui.querySelector('#day').onclick = () => manual(0.4, 'day');
+  ui.querySelector('#dusk').onclick = () => manual(0.738, 'dusk');
+  ui.querySelector('#night').onclick = () => manual(0.88, 'night');
+  ui.querySelector('#auto').onclick = () => { realTime = false; autoTime = !autoTime; markTime(autoTime ? 'auto' : null); };
+  ui.querySelector('#real').onclick = () => { autoTime = false; realTime = true; lastClock = 0; setTod(clockTod(), true); markTime('real'); };
+  markTime(realTime ? 'real' : null);
   ui.querySelector('#fly').onclick = () => { stopTour(); flying = true; ft = 0; };
   ui.querySelector('#tour').onclick = () => touring ? stopTour() : startTour();
   const sel = ui.querySelector('#place');
@@ -376,6 +411,8 @@ function frame() {
   if (flying) { ft += Math.min(rawDt, 0.25); if (flightAt(ft)) flying = false; }
   if (touring) { tourT += Math.min(rawDt, 0.25); if (tourAt(tourT)) stopTour(); }
   if (autoTime) setTod(env.tod + dt / 90);
+  // follow the clock: the sun moves ~0.07° a minute, so every 20 s is plenty (env map rebuilds only every ~14 min)
+  if (realTime && performance.now() - lastClock > 20000) { lastClock = performance.now(); setTod(clockTod()); markTime('real'); }
   navUpdate(dt);
   controls.update();
   camera.near = clamp(camera.position.y * 0.05, 0.05, 2); camera.updateProjectionMatrix();
@@ -407,6 +444,6 @@ window.HG = {
     for (let i = 0; i < 3; i++) { clock.getDelta(); frame(); await new Promise(r => requestAnimationFrame(r)); }
     return renderer.info.render.calls;
   },
-  tour, setTod, camera, controls, scene, pick, focusAt, glideTo, PLACES,
+  tour, setTod, clockTod, sunTimes, sunElev, camera, controls, scene, pick, focusAt, glideTo, PLACES,
   stepNav: (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { navUpdate(dt); controls.update(); } },
 };

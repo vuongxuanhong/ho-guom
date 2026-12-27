@@ -40,10 +40,11 @@ export function makeSignAtlas(M) {
       c.fillStyle = bg; c.fillRect(x, y, cw, ch);
       c.strokeStyle = fg; c.lineWidth = 4; c.strokeRect(x + 8, y + 8, cw - 16, ch - 16);
       c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
-      let fs = 62; const font = (f) => `bold ${f}px "Noto Sans", "DejaVu Sans", sans-serif`; c.font = font(fs);
+      let fs = t.s ? 50 : 60; const font = (f) => `bold ${f}px "Noto Sans", "DejaVu Sans", sans-serif`; c.font = font(fs);
       while (c.measureText(t.t).width > cw - 50 && fs > 18) { fs -= 2; c.font = font(fs); }
-      c.fillText(t.t, x + cw / 2, y + ch / 2 - (t.s ? 14 : 0));
-      if (t.s) { c.font = '26px "Noto Sans", sans-serif'; c.fillText(t.s, x + cw / 2, y + ch / 2 + 34); }
+      // capitals carry stacked diacritics above them, so sit the line a little low
+      c.fillText(t.t, x + cw / 2, y + ch / 2 + (t.s ? -6 : 5));
+      if (t.s) { c.font = '24px "Noto Sans", sans-serif'; c.fillText(t.s, x + cw / 2, y + ch / 2 + 34); }
     });
   }, { repeat: false });
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;

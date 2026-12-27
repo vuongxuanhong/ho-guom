@@ -10,6 +10,7 @@
   #ui button,#ui select{white-space:nowrap}
   #ui button{background:rgba(20,20,20,.62);color:#f3ead8;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer}
   #ui button:hover{background:rgba(120,30,20,.8)}
+  #ui button.on{background:rgba(150,40,25,.85);border-color:rgba(255,220,170,.7)}
   #ui select{background:rgba(20,20,20,.62);color:#f3ead8;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:8px 10px;font-size:14px;cursor:pointer}
   #ui select option{background:#222;color:#f3ead8}
   #help{position:fixed;right:16px;top:12px;color:#f3ead8;background:rgba(20,20,20,.5);border-radius:6px;padding:8px 12px;font-size:12.5px;line-height:1.55;text-align:right;z-index:2;pointer-events:none}
@@ -27,7 +28,7 @@
 </head>
 <body>
 <div id="title">SA BÀN HỒ GƯƠM</div>
-<div id="ui"><select id="place"><option value="">📍 Đến nơi…</option></select><button id="tour">🚶 Dạo quanh hồ</button><button id="fly">▶ Bay lại</button><button id="day">Ban ngày</button><button id="dusk">Chiều tà</button><button id="night">Phố lên đèn</button><button id="auto">⟳ Ngày ↔ đêm</button></div>
+<div id="ui"><select id="place"><option value="">📍 Đến nơi…</option></select><button id="tour">🚶 Dạo quanh hồ</button><button id="fly">▶ Bay lại</button><button id="real" class="time" title="Theo giờ thật của bạn">🕒 Giờ thật</button><button id="day" class="time">Ban ngày</button><button id="dusk" class="time">Chiều tà</button><button id="night" class="time">Phố lên đèn</button><button id="auto" class="time">⟳ Ngày ↔ đêm</button></div>
 <div id="cap"></div>
 <div id="help">Nhấp đúp vào chỗ bất kỳ: lấy làm tâm xoay<br>Kéo chuột trái: xoay quanh tâm · Kéo chuột phải: dời tâm<br>Cuộn: tiến/lùi về phía con trỏ<br>W A S D / mũi tên: đi · Q E: quay · R F: lên/xuống · Shift: nhanh</div>
 <script type="module" src="./src/main.js"></script>

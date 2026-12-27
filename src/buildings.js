@@ -68,12 +68,12 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
   if (opt.shops) opt.shops.push({ w });
   const slot = opt.sign ?? ri(2, SHOP_SIGNS - 1);
   const sw = Math.min(w - 0.2, 6.5);
-  b.box(sw + 0.1, 0.95, 0.12, 0, gh - 0.6, 0.32, 'metal', 0x333333);
-  b.geo(signGeo(slot, sw, 0.85), 'sign', 0xffffff, 0, gh - 0.13, 0.39);
+  b.box(sw + 0.1, 0.95, 0.12, 0, gh - 1.0, 0.32, 'metal', 0x333333);
+  b.geo(signGeo(slot, sw, 0.85), 'sign', 0xffffff, 0, gh - 0.525, 0.39);
   // awning sometimes
   if (detail && rand() < 0.35) {
     const col = pick([0x2e7d32, 0xc62828, 0x1565c0, 0xf9a825, 0x5d4037]);
-    b.geo(new THREE.PlaneGeometry(w - 0.3, 1.6), 'cloth', col, 0, gh - 1.25, 1.1, -1.1, 0, 0);
+    b.geo(new THREE.PlaneGeometry(w - 0.3, 1.6), 'cloth', col, 0, gh - 1.4, 1.1, -1.1, 0, 0);
   }
   // upper floors
   const nWin = w < 4.2 ? 1 : 2;
