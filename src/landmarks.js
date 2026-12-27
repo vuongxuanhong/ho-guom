@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js?v=20604837';
-import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js?v=20604837';
-import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js?v=20604837';
-import { finalize, slab } from './ground.js?v=20604837';
-import { signGeo } from './signs.js?v=20604837';
-import { banyan, willow, shrub, topiary, streetTree } from './trees.js?v=20604837';
+import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js?v=9fa16408';
+import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js?v=9fa16408';
+import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js?v=9fa16408';
+import { finalize, slab } from './ground.js?v=9fa16408';
+import { signGeo } from './signs.js?v=9fa16408';
+import { banyan, willow, shrub, topiary, streetTree } from './trees.js?v=9fa16408';
 
 const V2 = (x, z) => new THREE.Vector2(x, z);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -399,24 +399,22 @@ function nhaTho(b) {
   return { reserve: { x: -160 + 10, z: 32, hw: 22, hd: 16 } };
 }
 
-// ---------------- HÀM CÁ MẬP & Đông Kinh Nghĩa Thục square ----------------
-function hamCaMap(b) {
-  const f = b.frame(20, GROUND_Y, -200, 0); // faces south (+z)
-  f.box(46, 0.06, 18, 0, 0, 12, 'paver', 0xffffff, 0, 1); // square
-  // building: curved glass front (jaw)
-  const shape = new THREE.Shape(); shape.moveTo(-20, -8); shape.lineTo(20, -8); shape.lineTo(20, 2);
-  shape.quadraticCurveTo(0, 7, -20, 2); shape.lineTo(-20, -8);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: 14, bevelEnabled: false, curveSegments: 16 });
-  g.rotateX(-Math.PI / 2);
-  f.geo(g, 'glass', 0x6a8088, 0, 3.5, 0);
-  // floor bands
-  for (let k = 0; k < 4; k++) { const sg = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: false, curveSegments: 16 }); sg.rotateX(-Math.PI / 2); f.geo(sg, 'plaster', 0xe8e4dc, 0, 3.5 + k * 3.5, 0, 0, 0, 0, 1.01, 1, 1.01); }
-  f.box(40, 3.5, 13, 0, 0, -1.5, 'plaster', 0xd8d2c6, 0, 1);
-  f.box(39, 3.3, 0.1, 0, 0.1, 5.0, 'winLit', 0x998877);
-  // rooftop billboard frame
-  f.box(26, 4.5, 0.4, 0, 17.6, -2.2, 'metal', 0x444444); f.geo(signGeo(1, 25.6, 4.2), 'sign', 0xffffff, 0, 19.85, -1.98);
-  for (const x of [-11, 0, 11]) f.box(0.3, 4.5, 0.3, x, 17.5, -2.6, 'metal', 0x555555);
-  return { reserve: { x: 20, z: -198, hw: 24, hd: 12 } };
+// ---------------- Quảng trường Đông Kinh Nghĩa Thục ----------------
+// The "Hàm cá mập" building on this corner was demolished in mid-2025 to enlarge the square,
+// so the corner is now an open paved square with planted beds.
+function dongKinhSquare(b) {
+  const f = b.frame(20, GROUND_Y, -196, 0);
+  f.box(48, 0.06, 30, 0, 0, 0, 'paver', 0xffffff, 0, 1);
+  f.box(48, 0.08, 0.5, 0, 0, -15, 'stone', 0x9a948a); // kerb on the far side
+  const trees = [];
+  for (const [x, z] of [[-14, -6], [14, -6], [-14, 7], [14, 7]]) {
+    f.box(9, 0.45, 6, x, 0, z, 'stone', 0xa8a294);           // raised bed
+    f.box(8.6, 0.05, 5.6, x, 0.45, z, 'grass', 0xffffff);
+    trees.push({ type: 'street', x: 20 + x, y: GROUND_Y + 0.45, z: -196 + z, s: 0.95, ry: x * 0.1 + z, v: (x > 0) * 1 });
+  }
+  for (const x of [-5, 5]) for (const z of [-4, 5]) f.box(2.2, 0.45, 0.5, x, 0, z, 'stone', 0x8f8a80); // stone benches
+  f.box(1.2, 2.6, 0.5, 0, 0, -9, 'stone', 0x6e6a62); // memorial stele
+  return { trees, reserve: { x: 20, z: -196, hw: 25, hd: 15 } };
 }
 
 // ---------------- TRÀNG TIỀN PLAZA ----------------
@@ -475,7 +473,7 @@ export function buildLandmarks(scene, M) {
   const hp = hoaPhong(b);
   const bd = buuDien(b); const clock = makeClock(scene, bd.faces);
   const nt = nhaTho(b);
-  const hcm = hamCaMap(b);
+  const hcm = dongKinhSquare(b);
   const trt = trangTien(b);
   const bk = baKieu(b);
   const g = st.build(M, { name: 'landmarks' });
@@ -495,6 +493,7 @@ export function buildLandmarks(scene, M) {
   addSpot(V3(ns.ic.x + 2, 9, ns.ic.y + 12), V3(ns.ic.x, 3, ns.ic.y), 0xffc070, 120, 0.7);
 
   const trees = [...ns.trees,
+    ...hcm.trees,
     { type: 'willow', x: -8 + 7, y: 0.6, z: 18 + 4, ry: -0.6, s: 0.8 },
     { type: 'loc', x: -8 - 6, y: 0.6, z: 18 - 3, ry: 2.5, s: 0.8 },
   ];

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=20604837';
-import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=20604837';
-import { signGeo, SIGNS } from './signs.js?v=20604837';
+import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=9fa16408';
+import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=9fa16408';
+import { signGeo, SIGNS, NAMED, FACADES } from './signs.js?v=9fa16408';
 const SHOP_SIGNS = SIGNS.findIndex(s => s.street);
-import { vnRoof } from './shapes.js?v=20604837';
+import { vnRoof } from './shapes.js?v=9fa16408';
 
 const WALL = [0xe9c46a, 0xeac07a, 0xe8b84a, 0xf0d890, 0xe8d9b5, 0xdcc6a0, 0xd9d4c4, 0xf2efe6, 0xc9d8cf, 0xe8c8b8, 0xb9cfd8, 0xe3b65a, 0xd8a860, 0xcfc5b0, 0xe2b04c, 0xf0c878];
 const SHUTTER = [0x3f6b4a, 0x2f5a4a, 0x6b4a2f, 0x4a6b72, 0x5a3a22, 0x7a8a6a];
@@ -13,8 +13,9 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
   const wall = opt.wall ?? pick(WALL);
   const sh = pick(SHUTTER);
   const fh = rr(3.3, 3.7); const gh = rr(3.6, 4.2); // floor heights
-  const H = gh + (floors - 1) * fh;
-  const old = opt.old ?? (floors <= 3 && rand() < 0.55);
+  const photo = opt.photo; // upper floors shown by a rectified street photo
+  const H = photo ? gh + w * photo.aspect - 0.15 : gh + (floors - 1) * fh;
+  const old = photo ? false : opt.old ?? (floors <= 3 && rand() < 0.55);
   const detail = opt.detail ?? 1;
   const GOODS = [0xc0392b, 0x2e86c1, 0xf4d03f, 0x27ae60, 0xecf0f1, 0x8e44ad, 0xe67e22, 0x6d4c41];
   if (!detail) {
@@ -77,7 +78,8 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
   }
   // upper floors
   const nWin = w < 4.2 ? 1 : 2;
-  for (let f = 1; f < floors; f++) {
+  if (photo) b.geo(new THREE.PlaneGeometry(w - 0.04, H - gh + 0.15), 'photo_' + photo.name, 0xffffff, 0, (gh + H) / 2 - 0.05, 0.03);
+  for (let f = 1; f < (photo ? 0 : floors); f++) {
     const y0 = gh + (f - 1) * fh;
     const type = old ? 'old' : pick(['balc', 'balc', 'cage', 'flat', 'glass']);
     // floor slab band
@@ -137,7 +139,7 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
     rf.box(w, 1.6, depth * 0.55, 0, -0.1, -depth * 0.4, 'plaster', wall);
     b.box(w - 0.2, 0.7, 0.15, 0, H, 0.2, 'plaster', wall); // false front parapet
   } else {
-    b.box(w, 0.9, 0.15, 0, H, 0.08, 'plaster', wall);
+    if (!photo) b.box(w, 0.9, 0.15, 0, H, 0.08, 'plaster', wall);
     b.box(w - 0.4, 0.06, depth - 0.3, 0, H + 0.02, -depth / 2, 'rough', 0x8a8478);
     // tum (stair head) with small tile roof or flat
     const tz = -depth * rr(0.35, 0.7);
@@ -195,6 +197,26 @@ export function buildCity(scene, M, ground, lm) {
 
   // ---- along the ring ----
   let th = -Math.PI; const ringLen = (a, b2) => roadPt(a, front).distanceTo(roadPt(b2, front));
+  // real shops: house number -> distance from the street's start (numbers rise away from the lake's
+  // northern end; frontages compressed to ~4.8 m per number pair on the ring, ~3.4 m on the side streets)
+  const RING = { 'Đinh Tiên Hoàng': [-1.74, 1, 34], 'Hàng Khay': [1.12, 1, 8], 'Lê Thái Tổ': [-2.1, -1, 8] }; // [start angle, direction, metres before no. 1] — DTH starts past the Đông Kinh Nghĩa Thục square
+  const ringT = [];
+  for (const n of NAMED) {
+    const R0 = RING[n.street]; if (!R0) continue;
+    const d = R0[2] + (Math.ceil(n.no / 2) - 1) * 4.8;
+    let a = R0[0], acc = 0; while (acc < d) { const a2 = a + R0[1] * 0.002; acc += ringLen(a, a2); a = a2; }
+    ringT.push({ n, p: roadPt(a, front), used: false });
+  }
+  const radT = new Map(); // 'street|side' -> sorted targets {s, sign|photo}
+  const addRT = (street, no, item) => {
+    const side = no % 2 ? -1 : 1, k = street + '|' + side;
+    if (!radT.has(k)) radT.set(k, []);
+    radT.get(k).push({ s: Math.min(85, 18 + (Math.ceil(no / 2) - 1) * 3.4), ...item });
+  };
+  for (const n of NAMED) if (!RING[n.street]) addRT(n.street, n.no, { sign: n.slot });
+  for (const f of FACADES) addRT(f.street, f.no, { photo: f });
+  for (const a of radT.values()) a.sort((x, y) => x.s - y.s);
+  const placed = [];
   while (th < Math.PI) {
     const w = rr(3.6, 6.5);
     // advance angle by width
@@ -206,7 +228,9 @@ export function buildCity(scene, M, ground, lm) {
     if (!nearRadial(p.x, p.y, 4.5 + SW_OUT) && !inReserve(p.x, p.y, 2) && !inReserve(cx, cz, 0) && p.x > BOARD.x0 + 3 && p.x < BOARD.x1 - 3 && p.y > BOARD.z0 + 3 && p.y < BOARD.z1 - 3) {
       const ry = Math.atan2(inward.x, inward.y); // local +z -> inward
       const floors = ri(2, 6) + (rand() < 0.15 ? 2 : 0);
-      const H = tubeHouse(b.frame(p.x, GROUND_Y, p.y, ry), w, depth, floors);
+      const tg = ringT.find(t => !t.used && t.p.distanceTo(p) < w / 2 + 16);
+      if (tg) { tg.used = true; placed.push(tg.n.t); }
+      const H = tubeHouse(b.frame(p.x, GROUND_Y, p.y, ry), w, depth, floors, tg ? { sign: tg.n.slot } : {});
       houses.push({ x: p.x, z: p.y, ry, w, depth, H }); facades.push({ p: p.clone(), n: inward.clone(), t: fr.t.clone(), w });
     }
     th = th2;
@@ -216,8 +240,11 @@ export function buildCity(scene, M, ground, lm) {
     for (const side of [-1, 1]) {
       let s = 18;
       const off = r.w / 2 + SW_OUT;
+      const pend = (radT.get(r.name + '|' + side) || []).map(t => ({ ...t }));
       while (s < 400) {
-        const w = rr(3.6, 6);
+        let w = rr(3.6, 6);
+        const ph = pend.find(t => t.photo && t.s <= s + w);
+        if (ph) w = 4.9;
         const p = r.f.p.clone().addScaledVector(r.dir, s + w / 2).addScaledVector(r.perp, side * off);
         if (p.x < BOARD.x0 + 4 || p.x > BOARD.x1 - 4 || p.y < BOARD.z0 + 4 || p.y > BOARD.z1 - 4) break;
         const n = r.perp.clone().multiplyScalar(-side); // facade faces the street
@@ -227,7 +254,10 @@ export function buildCity(scene, M, ground, lm) {
         if (!inReserve(p.x, p.y, 1) && !inReserve(cx, cz, 0) && !otherRad) {
           const ry = Math.atan2(n.x, n.y);
           const far = s > 90;
-          const H = tubeHouse(b.frame(p.x, GROUND_Y, p.y, ry), w, depth, ri(2, 5) + (rand() < 0.1 ? 2 : 0), { detail: far ? 0 : 1 });
+          const opt = { detail: far ? 0 : 1 };
+          if (ph) { opt.photo = ph.photo; opt.sign = ph.photo.slot; opt.detail = 1; pend.splice(pend.indexOf(ph), 1); placed.push(ph.photo.name); }
+          else { const sg = pend.find(t => t.sign !== undefined && t.s <= s + w); if (sg) { opt.sign = sg.sign; pend.splice(pend.indexOf(sg), 1); placed.push(SIGNS[sg.sign].t); } }
+          const H = tubeHouse(b.frame(p.x, GROUND_Y, p.y, ry), w, depth, ri(2, 5) + (rand() < 0.1 ? 2 : 0), opt);
           houses.push({ x: p.x, z: p.y, ry, w, depth, H }); facades.push({ p: p.clone(), n: n.clone(), t: r.dir.clone(), w, radial: true, s });
         }
         s += w;
@@ -248,5 +278,5 @@ export function buildCity(scene, M, ground, lm) {
   }
   const g = st.build(M, { name: 'city' });
   scene.add(g);
-  return { houses, facades };
+  return { houses, facades, placed, missed: [...ringT.filter(t => !t.used).map(t => t.n.t)] };
 }

@@ -2,8 +2,8 @@
 // into Tràng Tiền, Nhà Thờ and Hàng Đào. Camera path = Catmull-Rom through waypoints, resampled per metre;
 // look targets are either "ahead on the path" or a fixed point of interest, blended smoothly.
 import * as THREE from 'three';
-import { roadPt, RADIALS, ROAD } from './layout.js?v=20604837';
-import { radialGeom } from './ground.js?v=20604837';
+import { roadPt, RADIALS, ROAD } from './layout.js?v=9fa16408';
+import { radialGeom } from './ground.js?v=9fa16408';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -78,7 +78,7 @@ export function buildTour(lm) {
   { const q = roadPt(-2.4, -10); wp(V(q.x, 30, q.y), { v: 20, look: V(tt.x, 3, tt.z) }); }
   wp(V(tt.x + tdir.x * 40 - 8, 9, tt.z + tdir.z * 40 + 6), { v: 9, cap: 'Nhà Thủy Tạ' });
   wp(V(tt.x + tdir.x * 30 + 10, 8, tt.z + tdir.z * 30 - 4), { v: 5 });
-  wp(V(tt.x + tdir.x * 24 + 22, 24, tt.z + tdir.z * 24 - 8), { v: 5, look: V(20, 10, -198), cap: 'Hàm Cá Mập' });
+  wp(V(tt.x + tdir.x * 24 + 22, 24, tt.z + tdir.z * 24 - 8), { v: 5, look: V(20, 1, -196), cap: 'Quảng trường Đông Kinh Nghĩa Thục' });
   wp(ring(-1.97, 0, 17), { v: 5 });
   wp(ring(-1.91, 0, 6), { v: 5, look: null });
   wp(ring(-1.84, 0), { v: 5 });

@@ -6,22 +6,24 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeMaterials, applyNight } from './materials.js?v=20604837';
-import { buildGround } from './ground.js?v=20604837';
-import { buildLandmarks } from './landmarks.js?v=20604837';
-import { makeSignAtlas } from './signs.js?v=20604837';
-import { plantTrees } from './trees.js?v=20604837';
-import { buildStreet } from './street.js?v=20604837';
-import { buildCity } from './buildings.js?v=20604837';
-import { buildTour } from './tour.js?v=20604837';
-import { lakePts, WATER_Y, BOARD } from './layout.js?v=20604837';
-import { clamp, lerp, smooth, fbm } from './util.js?v=20604837';
+import { makeMaterials, applyNight } from './materials.js?v=9fa16408';
+import { buildGround } from './ground.js?v=9fa16408';
+import { buildLandmarks } from './landmarks.js?v=9fa16408';
+import { makeSignAtlas, makeFacadeMats } from './signs.js?v=9fa16408';
+import { plantTrees } from './trees.js?v=9fa16408';
+import { buildStreet } from './street.js?v=9fa16408';
+import { buildCity } from './buildings.js?v=9fa16408';
+import { buildTour } from './tour.js?v=9fa16408';
+import { lakePts, WATER_Y, BOARD } from './layout.js?v=9fa16408';
+import { clamp, lerp, smooth, fbm } from './util.js?v=9fa16408';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT, powerPreference: 'high-performance' });
-let PR = Math.min(devicePixelRatio, 1.5); renderer.setPixelRatio(PR);
+// phones: touch + small screen → render at 1× and lighter shadows; the fps check below lowers it further if needed
+const MOBILE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+let PR = Math.min(devicePixelRatio, MOBILE ? 1 : 1.5); renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -45,7 +47,7 @@ su.skyGain = { value: 0.5 };
 sky.material.fragmentShader = ('uniform float skyGain;\n' + sky.material.fragmentShader).replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * skyGain, 1.0 );');
 su.rayleigh.value = 1.3; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.85;
 const sun = new THREE.DirectionalLight(0xffffff, 3);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.autoUpdate = false; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+sun.castShadow = true; sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048); sun.shadow.autoUpdate = false; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x6a5a40, 0.9); scene.add(hemi);
 const moonLight = new THREE.DirectionalLight(0x8090c0, 0); scene.add(moonLight);
@@ -91,6 +93,7 @@ scene.add(water);
 const t0 = performance.now();
 const ground = buildGround(scene, M);
 makeSignAtlas(M);
+makeFacadeMats(M);
 const lm = buildLandmarks(scene, M, ground);
 const city = buildCity(scene, M, ground, lm);
 const street = buildStreet(scene, M, ground, lm, city);
@@ -353,7 +356,7 @@ const PLACES = [
   ['Tháp Hòa Phong', { t: V(68, 7, 32), p: V(44, 26, 52) }],
   ['Bưu điện Hà Nội', { t: V(108, 9, 34), p: V(58, 34, 46) }],
   ['Nhà thờ Lớn', { t: V(-156, 13, 32), p: V(-108, 46, 50) }],
-  ['Hàm Cá Mập', { t: V(20, 8, -196), p: V(30, 22, -150) }],
+  ['Quảng trường Đông Kinh Nghĩa Thục', { t: V(20, 2, -196), p: V(28, 26, -160) }],
   ['Tràng Tiền Plaza', placeView(V(R[5].x, 8, R[5].z), 55, 0.25)],
   ['Đền Bà Kiệu', placeView(V(R[6].x, 3, R[6].z), 28, 0.3)],
   ['Vỉa hè phố cổ (xe máy, trà đá)', VIEWS.walk3],
@@ -384,6 +387,8 @@ const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinu
 function markTime(id) {
   for (const b of document.querySelectorAll('#ui .time')) b.classList.toggle('on', b.id === id);
   const r = document.getElementById('real'); if (r && r.classList) r.textContent = realTime ? '🕒 ' + hhmm(now()) : '🕒 Giờ thật';
+  const ts = document.getElementById('timeSel');
+  if (ts) { ts.value = id || ''; const o = ts.querySelector('option[value="real"]'); if (o) o.textContent = realTime ? '🕒 ' + hhmm(now()) : '🕒 Giờ thật'; }
 }
 const ui = document.getElementById('ui');
 if (ui) {
@@ -393,7 +398,12 @@ if (ui) {
   ui.querySelector('#night').onclick = () => manual(0.88, 'night');
   ui.querySelector('#auto').onclick = () => { realTime = false; autoTime = !autoTime; markTime(autoTime ? 'auto' : null); };
   ui.querySelector('#real').onclick = () => { autoTime = false; realTime = true; lastClock = 0; setTod(clockTod(), true); markTime('real'); };
+  const ts = ui.querySelector('#timeSel');
+  if (ts) ts.onchange = () => { const b = ui.querySelector('#' + ts.value); if (b) b.click(); ts.blur(); };
   markTime(realTime ? 'real' : null);
+  // one-time gesture hint on touch screens
+  const th = document.getElementById('touchHelp');
+  if (th && matchMedia('(pointer: coarse)').matches && !SHOT) { th.style.display = 'block'; setTimeout(() => th.style.opacity = 0, 6000); setTimeout(() => th.remove(), 7000); }
   ui.querySelector('#fly').onclick = () => { stopTour(); flying = true; ft = 0; };
   ui.querySelector('#tour').onclick = () => touring ? stopTour() : startTour();
   const sel = ui.querySelector('#place');
@@ -424,10 +434,18 @@ function frame() {
   if (!perfDone && !SHOT) { perfT += dt; perfN++; if (perfT > 2.5) { const fps = perfN / perfT; if (fps < 28 && PR > 0.6) { PR = Math.max(0.6, PR * (fps < 15 ? 0.6 : 0.8)); renderer.setPixelRatio(PR); composer.setPixelRatio(PR); perfT = 0; perfN = 0; } else perfDone = true; } }
 }
 if (!SHOT) renderer.setAnimationLoop(frame);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+// keep a usable horizontal field of view in portrait: widen the vertical fov (capped) when the screen is tall
+function fitCamera() {
+  camera.aspect = innerWidth / innerHeight;
+  const hfov = 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) * 1.5); // horizontal fov of a 45° camera on a 3:2 screen
+  camera.fov = camera.aspect >= 1.5 ? 45 : Math.min(72, 2 * Math.atan(Math.tan(hfov / 2) / camera.aspect) * 180 / Math.PI);
+  camera.updateProjectionMatrix();
+}
+fitCamera();
+addEventListener('resize', () => { fitCamera(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
 // ---------- shot API ----------
-window.HG = {
+window.HG = { city,
   ready: true,
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }),
   fps: async (n = 60) => { const t = performance.now(); for (let i = 0; i < n; i++) { frame(); await new Promise(r => requestAnimationFrame(r)); } const dt = (performance.now() - t) / n; return { msPerFrame: dt.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },

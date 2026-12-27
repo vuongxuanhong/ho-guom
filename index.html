@@ -5,7 +5,8 @@
 <title>Sa bàn Hồ Gươm</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif}
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  canvas{touch-action:none}
   #ui{position:fixed;left:16px;right:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px;z-index:2}
   #ui button,#ui select{white-space:nowrap}
   #ui button{background:rgba(20,20,20,.62);color:#f3ead8;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer}
@@ -15,11 +16,16 @@
   #ui select option{background:#222;color:#f3ead8}
   #help{position:fixed;right:16px;top:12px;color:#f3ead8;background:rgba(20,20,20,.5);border-radius:6px;padding:8px 12px;font-size:12.5px;line-height:1.55;text-align:right;z-index:2;pointer-events:none}
   #cap{position:fixed;left:50%;top:15%;transform:translateX(-50%);color:#fff8e6;font-size:30px;letter-spacing:.06em;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 2px #000;opacity:0;transition:opacity .25s;z-index:2;pointer-events:none;white-space:nowrap;font-weight:500}
+  #timeSel{display:none}
+  #touchHelp{display:none;width:max-content;max-width:88vw;position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);color:#f3ead8;background:rgba(20,20,20,.7);border-radius:8px;padding:12px 16px;font-size:14px;line-height:1.6;text-align:center;z-index:3;pointer-events:none;transition:opacity .8s}
   #title{position:fixed;left:16px;top:12px;color:#f6efe0;font-size:20px;letter-spacing:.08em;text-shadow:0 1px 4px #000;z-index:2;pointer-events:none}
   @media (max-width:760px){
     #ui{left:8px;right:8px;bottom:8px;gap:6px}
     #ui button,#ui select{padding:7px 10px;font-size:13px}
     #help{display:none}
+    #ui .time{display:none}
+    #timeSel{display:block}
+    #ui select,#ui button{min-height:40px}
     #title{font-size:16px}
     #cap{font-size:22px}
   }
@@ -28,9 +34,10 @@
 </head>
 <body>
 <div id="title">SA BÀN HỒ GƯƠM</div>
-<div id="ui"><select id="place"><option value="">📍 Đến nơi…</option></select><button id="tour">🚶 Dạo quanh hồ</button><button id="fly">▶ Bay lại</button><button id="real" class="time" title="Theo giờ thật của bạn">🕒 Giờ thật</button><button id="day" class="time">Ban ngày</button><button id="dusk" class="time">Chiều tà</button><button id="night" class="time">Phố lên đèn</button><button id="auto" class="time">⟳ Ngày ↔ đêm</button></div>
+<div id="ui"><select id="place"><option value="">📍 Đến nơi…</option></select><button id="tour">🚶 Dạo quanh hồ</button><button id="fly">▶ Bay lại</button><select id="timeSel" aria-label="Thời điểm"><option value="" disabled>Thời điểm</option><option value="real">🕒 Giờ thật</option><option value="day">☀ Ban ngày</option><option value="dusk">🌇 Chiều tà</option><option value="night">🌙 Phố lên đèn</option><option value="auto">⟳ Ngày ↔ đêm</option></select><button id="real" class="time" title="Theo giờ thật của bạn">🕒 Giờ thật</button><button id="day" class="time">Ban ngày</button><button id="dusk" class="time">Chiều tà</button><button id="night" class="time">Phố lên đèn</button><button id="auto" class="time">⟳ Ngày ↔ đêm</button></div>
 <div id="cap"></div>
+<div id="touchHelp">1 ngón: xoay · 2 ngón: thu phóng, dời<br>Chạm đúp vào chỗ bất kỳ: lấy làm tâm xoay</div>
 <div id="help">Nhấp đúp vào chỗ bất kỳ: lấy làm tâm xoay<br>Kéo chuột trái: xoay quanh tâm · Kéo chuột phải: dời tâm<br>Cuộn: tiến/lùi về phía con trỏ<br>W A S D / mũi tên: đi · Q E: quay · R F: lên/xuống · Shift: nhanh</div>
-<script type="module" src="./src/main.js?v=20604837"></script>
+<script type="module" src="./src/main.js?v=9fa16408"></script>
 </body>
 </html>
