@@ -6,17 +6,17 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeMaterials, applyNight } from './materials.js?v=48e1af29';
-import { buildGround } from './ground.js?v=48e1af29';
-import { buildLandmarks } from './landmarks.js?v=48e1af29';
-import { makeSignAtlas, makeFacadeMats } from './signs.js?v=48e1af29';
-import { plantTrees } from './trees.js?v=48e1af29';
-import { buildStreet } from './street.js?v=48e1af29';
-import { Sound } from './audio.js?v=48e1af29';
-import { buildCity } from './buildings.js?v=48e1af29';
-import { buildTour } from './tour.js?v=48e1af29';
-import { lakePts, WATER_Y, BOARD } from './layout.js?v=48e1af29';
-import { clamp, lerp, smooth, fbm } from './util.js?v=48e1af29';
+import { makeMaterials, applyNight } from './materials.js?v=db73b1e1';
+import { buildGround } from './ground.js?v=db73b1e1';
+import { buildLandmarks } from './landmarks.js?v=db73b1e1';
+import { makeSignAtlas, makeFacadeMats } from './signs.js?v=db73b1e1';
+import { plantTrees } from './trees.js?v=db73b1e1';
+import { buildStreet } from './street.js?v=db73b1e1';
+import { Sound } from './audio.js?v=db73b1e1';
+import { buildCity } from './buildings.js?v=db73b1e1';
+import { buildTour } from './tour.js?v=db73b1e1';
+import { lakePts, WATER_Y, BOARD } from './layout.js?v=db73b1e1';
+import { clamp, lerp, smooth, fbm } from './util.js?v=db73b1e1';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
@@ -485,7 +485,8 @@ function frame() {
   if (street && street.update) street.update(camera, env.night);
   if (useComposer || (bloom.enabled && QUALITY >= 2)) composer.render(); else renderer.render(scene, camera);
   // auto quality: step down after ~2 s of slow frames (not during the first second of loading)
-  if (qAuto && !SHOT) { perfT += dt; perfN++; if (perfT > 2) { const fps = perfN / perfT; perfT = 0; perfN = 0; if (++perfChecks > 1 && fps < 30 && QUALITY > 0) { applyQuality(QUALITY - 1); console.log('quality ->', QUALITY, 'fps', fps.toFixed(0)); } } }
+  if (qAuto && !SHOT && (document.hidden || rawDt > 0.5)) { perfT = 0; perfN = 0; } // hidden / throttled tab: not a real measurement
+  else if (qAuto && !SHOT) { perfT += rawDt; perfN++; if (perfT > 2) { const fps = perfN / perfT; perfT = 0; perfN = 0; if (++perfChecks > 1 && fps < 30 && QUALITY > 0) { applyQuality(QUALITY - 1); console.log('quality ->', QUALITY, 'fps', fps.toFixed(0)); } } }
 }
 applyQuality(QUALITY);
 if (!SHOT) renderer.setAnimationLoop(frame);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { B, Store, rr, rand, srand } from './util.js?v=48e1af29';
-import { BOARD, WATER_Y, GROUND_Y, lakeR, lakePts, ROAD, roadR, roadPt, roadFrame, RADIALS, SW_OUT, SW_IN, sampleClosed } from './layout.js?v=48e1af29';
+import { B, Store, rr, rand, srand } from './util.js?v=db73b1e1';
+import { BOARD, WATER_Y, GROUND_Y, lakeR, lakePts, ROAD, roadR, roadPt, roadFrame, RADIALS, SW_OUT, SW_IN, sampleClosed } from './layout.js?v=db73b1e1';
 
 // strip mesh between two point lists (same length), y values, uv along length
 function stripGeo(A, Bp, yA, yB, closed = true, uvMode = 'world') {

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=48e1af29';
-import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=48e1af29';
-import { signGeo, SIGNS, NAMED, FACADES } from './signs.js?v=48e1af29';
+import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=db73b1e1';
+import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=db73b1e1';
+import { signGeo, SIGNS, NAMED, FACADES } from './signs.js?v=db73b1e1';
 const SHOP_SIGNS = SIGNS.findIndex(s => s.street);
-import { vnRoof } from './shapes.js?v=48e1af29';
+import { vnRoof } from './shapes.js?v=db73b1e1';
 
 const WALL = [0xe9c46a, 0xeac07a, 0xe8b84a, 0xf0d890, 0xe8d9b5, 0xdcc6a0, 0xd9d4c4, 0xf2efe6, 0xc9d8cf, 0xe8c8b8, 0xb9cfd8, 0xe3b65a, 0xd8a860, 0xcfc5b0, 0xe2b04c, 0xf0c878];
 const SHUTTER = [0x3f6b4a, 0x2f5a4a, 0x6b4a2f, 0x4a6b72, 0x5a3a22, 0x7a8a6a];
