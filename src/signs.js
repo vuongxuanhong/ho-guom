@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasTex } from './util.js?v=27ca3b94';
+import { canvasTex } from './util.js?v=052fcaf0';
 
 // sign texts; slot index = position in list
 export const SIGNS = [
@@ -90,8 +90,7 @@ export function makeFacadeMats(M) {
     M['photo_' + f.name] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, vertexColors: true, alphaTest: f.ext ? 0.5 : 0, side: THREE.DoubleSide });
   }
 }
-export const ATLAS = { cols: 4, rows: 32, cw: 512, ch: 128 };
-if (SIGNS.length > ATLAS.cols * ATLAS.rows) console.warn('sign atlas full', SIGNS.length);
+export const ATLAS = { cols: 4, rows: Math.ceil(SIGNS.length / 4), cw: 512, ch: 128 }; // only as tall as the sign list needs
 
 export function makeSignAtlas(M) {
   const { cols, rows, cw, ch } = ATLAS;

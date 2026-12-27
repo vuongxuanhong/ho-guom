@@ -17,11 +17,6 @@ function pluckBuffer(ctx, f, dur = 3.2, bright = 0.5) { // Karplus–Strong stri
   return buf;
 }
 
-function impulse(ctx, secs = 2.8, decay = 3) {
-  const sr = ctx.sampleRate, n = sr * secs, b = ctx.createBuffer(2, n, sr);
-  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); }
-  return b;
-}
 function noiseBuffer(ctx, secs = 4, brown = true) {
   const sr = ctx.sampleRate, n = sr * secs, b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0); let last = 0;
   for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
@@ -47,7 +42,13 @@ export class Sound {
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(ctx.destination);
     this.master = ctx.createGain(); this.master.gain.value = 0; this.master.connect(comp);
-    this.verb = ctx.createConvolver(); this.verb.buffer = impulse(ctx); const vg = ctx.createGain(); vg.gain.value = 0.35; this.verb.connect(vg); vg.connect(this.master);
+    // light reverb: a few damped feedback delays (a long convolver is too heavy for phones)
+    this.verb = ctx.createGain(); const vg = ctx.createGain(); vg.gain.value = 0.3; vg.connect(this.master);
+    for (const [dt, fb, pan] of [[0.037, 0.55, -0.5], [0.053, 0.5, 0.5], [0.079, 0.45, -0.2], [0.113, 0.4, 0.3]]) {
+      const d = ctx.createDelay(0.2); d.delayTime.value = dt; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      const g = ctx.createGain(); g.gain.value = fb; const pn = ctx.createStereoPanner(); pn.pan.value = pan;
+      this.verb.connect(d); d.connect(lp); lp.connect(g); g.connect(d); lp.connect(pn); pn.connect(vg);
+    }
     this.music = ctx.createGain(); this.music.gain.value = 0.5; this.music.connect(this.master); this.music.connect(this.verb);
     this.amb = ctx.createGain(); this.amb.gain.value = 0.6; this.amb.connect(this.master);
     // plucked notes, degrees -3..12 (A2 .. D5)
@@ -55,7 +56,9 @@ export class Sound {
     for (let dg = -3; dg <= 12; dg++) this.notes.set(dg, pluckBuffer(ctx, freqOf(dg), dg < 2 ? 4 : 3, dg < 2 ? 0.35 : 0.55));
     this._drone(); this._ambience();
     this.next = ctx.currentTime + 0.3; this.deg = 5; this.beat = 0;
-    this.timer = setInterval(() => this._schedule(), 120);
+    this.timer = setInterval(() => this._schedule(), 200);
+    // pause with the tab: background timers are throttled and would make the music stumble
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.ctx.suspend(); else if (this.on) { this.ctx.resume(); this.next = Math.max(this.next, this.ctx.currentTime + 0.15); } });
   }
 
   // ---------- music ----------
@@ -75,7 +78,8 @@ export class Sound {
     if (!this.on) { this.next = Math.max(this.next, this.ctx.currentTime + 0.1); return; }
     const night = this.state.night;
     const spb = 60 / (night > 0.5 ? 58 : 70); // seconds per beat: slower at night
-    while (this.next < this.ctx.currentTime + 0.5) {
+    if (this.next < this.ctx.currentTime) this.next = this.ctx.currentTime + 0.05; // fell behind: skip, don't burst
+    while (this.next < this.ctx.currentTime + 1.2) {
       const t = this.next, b = this.beat % 16;
       if (b % 8 === 0) { this._pluck(b === 0 ? -3 : -1, t, 0.55); this._pluck(b === 0 ? 2 : 4, t + 0.02, 0.25); this._droneTo(b === 0 ? 0 : 3, t); }
       if (b === 15 || b === 7) { // phrase end: long note with tremolo (vê)
@@ -98,12 +102,12 @@ export class Sound {
   _drone() { // monochord-like: sine + a touch of 2nd/3rd harmonic, slow vibrato
     const ctx = this.ctx; this.dOsc = ctx.createOscillator(); this.dOsc.type = 'sine'; this.dOsc.frequency.value = freqOf(0);
     const h2 = ctx.createOscillator(); h2.type = 'triangle'; h2.frequency.value = freqOf(0) * 2;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.2; const lg = ctx.createGain(); lg.gain.value = 1.8; lfo.connect(lg); lg.connect(this.dOsc.frequency);
-    const g = ctx.createGain(); g.gain.value = 0.07; const g2 = ctx.createGain(); g2.gain.value = 0.015;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 4.6; const lg = ctx.createGain(); lg.gain.value = 0.5; // gentle: deep vibrato beat against the plucked strings lfo.connect(lg); lg.connect(this.dOsc.frequency);
+    const g = ctx.createGain(); g.gain.value = 0.032; const g2 = ctx.createGain(); g2.gain.value = 0.006;
     this.dOsc.connect(g); h2.connect(g2); g.connect(this.music); g2.connect(this.music);
     this.dH2 = h2; this.dOsc.start(); h2.start(); lfo.start();
   }
-  _droneTo(dg, t) { const f = freqOf(dg); this.dOsc.frequency.setTargetAtTime(f, t, 0.35); this.dH2.frequency.setTargetAtTime(f * 2, t, 0.35); }
+  _droneTo(dg, t) { const f = freqOf(dg) / 2; this.dOsc.frequency.setTargetAtTime(f * 2, t, 0.6); this.dH2.frequency.setTargetAtTime(f * 4, t, 0.6); }
 
   // ---------- ambience ----------
   _ambience() {
@@ -164,6 +168,7 @@ export class Sound {
   update(h, night) {
     this.state.h = h; this.state.night = night;
     if (!this.ctx || !this.on) return;
+    const now = performance.now(); if (now - (this._lu || 0) < 250) return; this._lu = now; // 4 Hz is plenty for slow fades
     const near = Math.max(0, Math.min(1, 1 - (h - 4) / 160));
     this.traffic.gain.setTargetAtTime(0.008 + 0.16 * near * near * (1 - 0.4 * night), this.ctx.currentTime, 0.5);
     this.music.gain.setTargetAtTime(0.55 - 0.15 * near, this.ctx.currentTime, 0.8);
