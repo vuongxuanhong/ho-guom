@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Store, B, rr, ri, rand, srand, pick, canvasTex, clamp } from './util.js?v=052fcaf0';
-import { lakeR, ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, SW_IN, WATER_Y } from './layout.js?v=052fcaf0';
-import { plantTrees } from './trees.js?v=052fcaf0';
-import { signGeo, SIGNS } from './signs.js?v=052fcaf0';
+import { Store, B, rr, ri, rand, srand, pick, canvasTex, clamp } from './util.js?v=48e1af29';
+import { lakeR, ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, SW_IN, WATER_Y } from './layout.js?v=48e1af29';
+import { plantTrees } from './trees.js?v=48e1af29';
+import { signGeo, SIGNS } from './signs.js?v=48e1af29';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const mat4 = (x, y, z, ry = 0, s = 1, rz = 0) => new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz, 'YXZ')), V3(s, s, s));
@@ -47,10 +47,10 @@ function binWheel(b) { // orange wheeled bin
 function motorbike(b, col, scooter) {
   const BLK = 0x161616, CH = 0xcfd2d4, GREY = 0x6a6a6a;
   const r = scooter ? 0.23 : 0.28, fz = 0.64, rz = -0.6;
-  const E = (rx, ry, rzz, x, y, z, m, c, tilt = 0) => b.geo(new THREE.SphereGeometry(1, 10, 6), m, c, x, y, z, tilt, 0, 0, rx, ry, rzz);
+  const E = (rx, ry, rzz, x, y, z, m, c, tilt = 0) => b.geo(new THREE.SphereGeometry(1, 8, 5), m, c, x, y, z, tilt, 0, 0, rx, ry, rzz);
   for (const z of [fz, rz]) { // tyres + rims + hub
-    b.torus(r, 0.065, 0, r + 0.065, z, 'rough', 0x141414, 0, Math.PI / 2, 0, 5, 14);
-    b.cyl(r * 0.72, r * 0.72, 0.09, 10, 0, r + 0.065, z, 'metal', 0x8c8c8c, 0, 0, Math.PI / 2);
+    b.torus(r, 0.065, 0, r + 0.065, z, 'rough', 0x141414, 0, Math.PI / 2, 0, 4, 12);
+    b.cyl(r * 0.72, r * 0.72, 0.09, 8, 0, r + 0.065, z, 'metal', 0x8c8c8c, 0, 0, Math.PI / 2);
     b.cyl(0.07, 0.07, 0.16, 8, 0, r + 0.065, z, 'chrome', CH, 0, 0, Math.PI / 2);
   }
   const ay = r + 0.065;
@@ -346,7 +346,7 @@ export function buildStreet(scene, M, ground, lm, city) {
     setNight(n) { nightNow = n; pm.opacity = n * 0.55; sm.opacity = n * 0.45; },
     update(camera) {
       // distance culling of small props
-      const c0 = camera.position; const lim = 140 + c0.y * 1.5;
+      const c0 = camera.position; const lim = (140 + c0.y * 1.5) * (this.range ?? 1);
       for (const ch of chunks) ch.visible = c0.y < 160 && Math.hypot(ch.userData.center.x - c0.x, ch.userData.center.z - c0.z) < lim;
       const wantL = nightNow >= 0.05;
       if (wantL !== lightsOn) { lightsOn = wantL; pls.forEach(l => l.visible = wantL); }

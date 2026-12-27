@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=052fcaf0';
-import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=052fcaf0';
-import { signGeo, SIGNS, NAMED, FACADES } from './signs.js?v=052fcaf0';
+import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=48e1af29';
+import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=48e1af29';
+import { signGeo, SIGNS, NAMED, FACADES } from './signs.js?v=48e1af29';
 const SHOP_SIGNS = SIGNS.findIndex(s => s.street);
-import { vnRoof } from './shapes.js?v=052fcaf0';
+import { vnRoof } from './shapes.js?v=48e1af29';
 
 const WALL = [0xe9c46a, 0xeac07a, 0xe8b84a, 0xf0d890, 0xe8d9b5, 0xdcc6a0, 0xd9d4c4, 0xf2efe6, 0xc9d8cf, 0xe8c8b8, 0xb9cfd8, 0xe3b65a, 0xd8a860, 0xcfc5b0, 0xe2b04c, 0xf0c878];
 const SHUTTER = [0x3f6b4a, 0x2f5a4a, 0x6b4a2f, 0x4a6b72, 0x5a3a22, 0x7a8a6a];
@@ -45,7 +45,7 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
         const sb = rot === 0 ? b.frame(0, 0, -R + 0.3) : b.frame(x0, 0, -R / 2 - 0.1, rot);
         for (let k = 0; k < 4; k++) {
           sb.box(L, 0.04, 0.4, 0, 0.5 + k * 0.6, 0, 'wood', 0x8a6a4a);
-          for (let x = -L / 2 + 0.15; x < L / 2 - 0.15; x += rr(0.18, 0.4)) { const hh = rr(0.12, 0.42); sb.box(rr(0.12, 0.3), hh, rr(0.15, 0.3), x, 0.54 + k * 0.6, 0, 'plastic', pick(GOODS)); }
+          for (let x = -L / 2 + 0.15; x < L / 2 - 0.15; x += rr(0.3, 0.6)) { const hh = rr(0.12, 0.42); sb.box(rr(0.12, 0.3), hh, rr(0.15, 0.3), x, 0.54 + k * 0.6, 0, 'plastic', pick(GOODS)); }
         }
       }
       b.box(1.6, 0.9, 0.5, -iw / 4, 0, -1.2, 'glass', 0x99aaaa); // glass counter
@@ -125,7 +125,9 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
         const swx = openSh ? x + s * (dw / 2 + dw / 4 + 0.04) : x + s * dw / 4;
         const zz = openSh ? 0.08 : 0.07;
         b.box(dw / 2, dh, 0.05, swx, yb, zz, 'paint', sh);
-        for (let yy = 0.15; yy < dh - 0.1; yy += 0.12) b.box(dw / 2 - 0.08, 0.03, 0.03, swx, yb + yy, zz + 0.035, 'paint', new THREE.Color(sh).multiplyScalar(0.8).getHex());
+        // louvres: one tilted quad per slat (2 triangles instead of a 12-triangle box)
+        const slat = new THREE.PlaneGeometry(dw / 2 - 0.08, 0.045), sc = new THREE.Color(sh).multiplyScalar(0.8).getHex();
+        for (let yy = 0.15; yy < dh - 0.1; yy += 0.12) b.geo(slat, 'paint', sc, swx, yb + yy, zz + 0.04, -0.7, 0, 0);
       }
     }
     // air conditioner unit
@@ -190,7 +192,10 @@ function fillerBlock(b, w, d, h) {
 
 export function buildCity(scene, M, ground, lm) {
   srand(777);
-  const st = new Store(); const b = new B(st);
+  // geometry is merged per 100 m cell so the renderer can skip cells outside the view (and the shadow camera)
+  const cells = new Map();
+  const at = (x, y, z, ...r) => { const k = Math.floor(x / 100) + ',' + Math.floor(z / 100); if (!cells.has(k)) cells.set(k, new B(new Store())); return cells.get(k).frame(x, y, z, ...r); };
+  const b = { frame: at };
   const hw = ROAD.w / 2; const front = hw + SW_OUT;
   const reserve = lm.reserve || [];
   const inReserve = (x, z, pad = 0) => reserve.some(r => r.r !== undefined ? Math.hypot(x - r.x, z - r.z) < r.r + pad : (Math.abs(x - r.x) < r.hw + pad && Math.abs(z - r.z) < r.hd + pad));
@@ -311,7 +316,8 @@ export function buildCity(scene, M, ground, lm) {
     if (occupied(jx, jz, 5)) continue;
     fillerBlock(b.frame(jx, GROUND_Y, jz, rr(-0.1, 0.1)), rr(7.5, 9), rr(7.5, 9), rr(8, 20));
   }
-  const g = st.build(M, { name: 'city' });
+  const g = new THREE.Group(); g.name = 'city';
+  for (const cb of cells.values()) for (const m of cb.store.build(M, { name: 'city' }).children.slice()) g.add(m);
   scene.add(g);
   return { houses, facades, placed, missed: [...ringT.filter(t => !t.used).map(t => t.n.t)] };
 }

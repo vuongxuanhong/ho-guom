@@ -2,8 +2,8 @@
 // into Tràng Tiền, Nhà Thờ and Hàng Đào. Camera path = Catmull-Rom through waypoints, resampled per metre;
 // look targets are either "ahead on the path" or a fixed point of interest, blended smoothly.
 import * as THREE from 'three';
-import { roadPt, RADIALS, ROAD } from './layout.js?v=052fcaf0';
-import { radialGeom } from './ground.js?v=052fcaf0';
+import { roadPt, RADIALS, ROAD } from './layout.js?v=48e1af29';
+import { radialGeom } from './ground.js?v=48e1af29';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 

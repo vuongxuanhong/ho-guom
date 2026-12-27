@@ -6,25 +6,35 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeMaterials, applyNight } from './materials.js?v=052fcaf0';
-import { buildGround } from './ground.js?v=052fcaf0';
-import { buildLandmarks } from './landmarks.js?v=052fcaf0';
-import { makeSignAtlas, makeFacadeMats } from './signs.js?v=052fcaf0';
-import { plantTrees } from './trees.js?v=052fcaf0';
-import { buildStreet } from './street.js?v=052fcaf0';
-import { Sound } from './audio.js?v=052fcaf0';
-import { buildCity } from './buildings.js?v=052fcaf0';
-import { buildTour } from './tour.js?v=052fcaf0';
-import { lakePts, WATER_Y, BOARD } from './layout.js?v=052fcaf0';
-import { clamp, lerp, smooth, fbm } from './util.js?v=052fcaf0';
+import { makeMaterials, applyNight } from './materials.js?v=48e1af29';
+import { buildGround } from './ground.js?v=48e1af29';
+import { buildLandmarks } from './landmarks.js?v=48e1af29';
+import { makeSignAtlas, makeFacadeMats } from './signs.js?v=48e1af29';
+import { plantTrees } from './trees.js?v=48e1af29';
+import { buildStreet } from './street.js?v=48e1af29';
+import { Sound } from './audio.js?v=48e1af29';
+import { buildCity } from './buildings.js?v=48e1af29';
+import { buildTour } from './tour.js?v=48e1af29';
+import { lakePts, WATER_Y, BOARD } from './layout.js?v=48e1af29';
+import { clamp, lerp, smooth, fbm } from './util.js?v=48e1af29';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT, powerPreference: 'high-performance' });
+// ---------- quality tiers ----------
+// 3 high · 2 medium · 1 low · 0 lowest. Starts from a guess based on the GPU, then steps down while frames are slow.
+const GPU = (() => { try { const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'); const ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) { return ''; } })();
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|microsoft basic/i.test(GPU);
+const IGPU = /intel|uhd|iris|mali|adreno|powervr|apple|radeon\(tm\) graphics|vega \d+ graphics/i.test(GPU) && !/nvidia|geforce|rtx|gtx|radeon rx|arc a/i.test(GPU);
+const qParam = params.get('q');
+let QUALITY = qParam !== null ? +qParam : SOFTWARE ? 0 : IGPU ? 1 : 3;
+const qAuto = qParam === null && localStorage.getItem('hg-q') === null;
+if (qParam === null && localStorage.getItem('hg-q') !== null) QUALITY = +localStorage.getItem('hg-q');
+const renderer = new THREE.WebGLRenderer({ antialias: QUALITY >= 1 && !SOFTWARE, preserveDrawingBuffer: SHOT, powerPreference: 'high-performance' });
 // phones: touch + small screen → render at 1× and lighter shadows; the fps check below lowers it further if needed
 const MOBILE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
-let PR = Math.min(devicePixelRatio, MOBILE ? 1 : 1.5); renderer.setPixelRatio(PR);
+const PR_OF = [0.55, 0.8, 1, 1.5];
+let PR = Math.min(devicePixelRatio, MOBILE ? 1 : 1.5, PR_OF[QUALITY]); renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -89,6 +99,13 @@ water.rotation.x = -Math.PI / 2; water.position.y = WATER_Y;
 water.material.uniforms.size.value = 1.6;
 water.material.fragmentShader = water.material.fragmentShader.replace('float reflectance = 0.02 + 0.98 * ( oneMinusTheta2 * oneMinusTheta2 * oneMinusTheta );', 'float reflectance = 0.06 + 0.5 * ( oneMinusTheta2 * oneMinusTheta2 * oneMinusTheta );');
 scene.add(water);
+// cheap water for low tiers: no mirror pass (that pass re-renders the whole city every frame)
+const waterLite = new THREE.Mesh(water.geometry, new THREE.MeshStandardMaterial({ color: 0x3d5a3a, roughness: 0.12, metalness: 0.0, normalMap: water.material.uniforms.normalSampler.value, normalScale: new THREE.Vector2(0.25, 0.25), envMapIntensity: 1.4 }));
+
+// medium tier: refresh the mirror every other frame only
+const mirrorRender = water.onBeforeRender; let mirrorTick = 0;
+water.onBeforeRender = function (...a) { if (QUALITY >= 3 || (mirrorTick++ & 1) === 0) mirrorRender.apply(this, a); };
+waterLite.rotation.copy(water.rotation); waterLite.position.copy(water.position); waterLite.visible = false; waterLite.receiveShadow = true; scene.add(waterLite);
 
 // ---------- content ----------
 const t0 = performance.now();
@@ -99,6 +116,24 @@ const lm = buildLandmarks(scene, M, ground);
 const city = buildCity(scene, M, ground, lm);
 const street = buildStreet(scene, M, ground, lm, city);
 console.log('build ms', Math.round(performance.now() - t0));
+
+// ---------- quality apply ----------
+let shadowEvery = 1, shadowFrame = 0, lastMove = 0;
+function applyQuality(q) {
+  QUALITY = Math.max(0, Math.min(3, q));
+  PR = Math.min(devicePixelRatio, MOBILE ? 1 : 1.5, PR_OF[QUALITY]); renderer.setPixelRatio(PR); composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
+  const mirror = QUALITY >= 2; water.visible = mirror; waterLite.visible = !mirror;
+  const wantShadow = QUALITY >= 1;
+  if (sun.castShadow !== wantShadow) { sun.castShadow = wantShadow; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
+  const sm = QUALITY >= 3 ? 2048 : QUALITY === 2 ? 2048 : 1024; const sm2 = MOBILE ? Math.min(sm, 1024) : sm;
+  if (sun.shadow.mapSize.x !== sm2) { sun.shadow.mapSize.set(sm2, sm2); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  sun.shadow.needsUpdate = true;
+  shadowEvery = QUALITY >= 3 ? 1 : QUALITY === 2 ? 4 : 0; // 0 = only when the camera rests
+  useComposer = QUALITY >= 2;
+  if (street) street.range = QUALITY >= 2 ? 1 : QUALITY === 1 ? 0.6 : 0.4; // small props (motorbikes, stools…) drawn nearer only
+  if (qSel) qSel.value = qAuto ? 'auto' : String(QUALITY);
+}
+let useComposer = true, qSel = null;
 
 // ---------- post ----------
 const composer = new EffectComposer(renderer);
@@ -194,7 +229,12 @@ function fitShadow() {
   const d = sunDir.y > 0.02 ? sunDir : new THREE.Vector3(0.3, 1, 0.2).normalize();
   sun.position.set(tx + d.x * 800, d.y * 800, tz + d.z * 800);
   const key = tx.toFixed(2) + ',' + tz.toFixed(2) + ',' + ext.toFixed(1) + ',' + d.x.toFixed(3) + d.y.toFixed(3);
-  if (key !== fitShadow.key) { fitShadow.key = key; sun.shadow.needsUpdate = true; }
+  if (key !== fitShadow.key) { fitShadow.key = key; fitShadow.dirty = true; lastMove = performance.now(); }
+  if (fitShadow.dirty && sun.castShadow) {
+    shadowFrame++;
+    const go = shadowEvery ? shadowFrame % shadowEvery === 0 : performance.now() - lastMove > 200;
+    if (go) { fitShadow.dirty = false; sun.shadow.needsUpdate = true; }
+  }
 }
 
 // ---------- camera flight ----------
@@ -408,6 +448,8 @@ if (ui) {
   if (th && matchMedia('(pointer: coarse)').matches && !SHOT) { th.style.display = 'block'; setTimeout(() => th.style.opacity = 0, 6000); setTimeout(() => th.remove(), 7000); }
   ui.querySelector('#fly').onclick = () => { stopTour(); flying = true; ft = 0; };
   // sound: starts on the first tap/click anywhere (browsers need a gesture) unless the visitor muted it before
+  qSel = ui.querySelector('#qSel');
+  if (qSel) { qSel.value = qAuto ? 'auto' : String(QUALITY); qSel.onchange = () => { if (qSel.value === 'auto') { localStorage.removeItem('hg-q'); location.reload(); return; } localStorage.setItem('hg-q', qSel.value); applyQuality(+qSel.value); qSel.blur(); }; }
   const sndBtn = ui.querySelector('#snd');
   const sndLabel = () => { sndBtn.textContent = sound.on ? '🔊 Nhạc' : '🔇 Nhạc'; sndBtn.classList.toggle('on', sound.on); };
   sndBtn.onclick = (e) => { e.stopPropagation(); sound.toggle(); localStorage.setItem('hg-sound', sound.on ? '1' : '0'); sndLabel(); };
@@ -424,7 +466,7 @@ if (ui) {
 controls.addEventListener('start', () => { flying = false; });
 
 // ---------- loop ----------
-let perfT = 0, perfN = 0, perfDone = false;
+let perfT = 0, perfN = 0, perfChecks = 0;
 const clock = new THREE.Timer(); clock.getDelta = function(){ this.update(); return THREE.Timer.prototype.getDelta.call(this); };
 function frame() {
   const rawDt = clock.getDelta(); const dt = Math.min(rawDt, 0.1);
@@ -441,9 +483,11 @@ function frame() {
   water.material.uniforms.time.value += dt * 0.25;
   fitShadow();
   if (street && street.update) street.update(camera, env.night);
-  composer.render();
-  if (!perfDone && !SHOT) { perfT += dt; perfN++; if (perfT > 2.5) { const fps = perfN / perfT; if (fps < 28 && PR > 0.6) { PR = Math.max(0.6, PR * (fps < 15 ? 0.6 : 0.8)); renderer.setPixelRatio(PR); composer.setPixelRatio(PR); perfT = 0; perfN = 0; } else perfDone = true; } }
+  if (useComposer || (bloom.enabled && QUALITY >= 2)) composer.render(); else renderer.render(scene, camera);
+  // auto quality: step down after ~2 s of slow frames (not during the first second of loading)
+  if (qAuto && !SHOT) { perfT += dt; perfN++; if (perfT > 2) { const fps = perfN / perfT; perfT = 0; perfN = 0; if (++perfChecks > 1 && fps < 30 && QUALITY > 0) { applyQuality(QUALITY - 1); console.log('quality ->', QUALITY, 'fps', fps.toFixed(0)); } } }
 }
+applyQuality(QUALITY);
 if (!SHOT) renderer.setAnimationLoop(frame);
 // keep a usable horizontal field of view in portrait: widen the vertical fov (capped) when the screen is tall
 function fitCamera() {
@@ -456,7 +500,7 @@ fitCamera();
 addEventListener('resize', () => { fitCamera(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
 // ---------- shot API ----------
-window.HG = { city, sound,
+window.HG = { city, sound, quality: () => ({ QUALITY, PR, GPU, qAuto }), applyQuality,
   ready: true,
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }),
   fps: async (n = 60) => { const t = performance.now(); for (let i = 0; i < n; i++) { frame(); await new Promise(r => requestAnimationFrame(r)); } const dt = (performance.now() - t) / n; return { msPerFrame: dt.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },

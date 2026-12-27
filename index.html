@@ -26,7 +26,7 @@
     #ui .time{display:none}
     #timeSel{display:block}
     #ui select,#ui button{min-height:40px}
-    #place{order:0;flex:1 1 50%;min-width:0} #timeSel{order:1;flex:0 1 38%;min-width:0} #tour,#fly,#snd{order:2;flex:1 1 auto}
+    #place{order:0;flex:1 1 50%;min-width:0} #timeSel{order:1;flex:0 1 38%;min-width:0} #tour,#fly,#snd,#qSel{order:2;flex:1 1 auto}
     #title{font-size:16px}
     #cap{font-size:22px}
   }
@@ -35,10 +35,10 @@
 </head>
 <body>
 <div id="title">SA BÀN HỒ GƯƠM</div>
-<div id="ui"><select id="place"><option value="">📍 Đến nơi…</option></select><button id="tour">🚶 Dạo quanh hồ</button><button id="fly">▶ Bay lại</button><button id="snd" title="Nhạc nền và âm thanh phố">🔇 Nhạc</button><select id="timeSel" aria-label="Thời điểm"><option value="" disabled>Thời điểm</option><option value="real">🕒 Giờ thật</option><option value="day">☀ Ban ngày</option><option value="dusk">🌇 Chiều tà</option><option value="night">🌙 Phố lên đèn</option><option value="auto">⟳ Ngày ↔ đêm</option></select><button id="real" class="time" title="Theo giờ thật của bạn">🕒 Giờ thật</button><button id="day" class="time">Ban ngày</button><button id="dusk" class="time">Chiều tà</button><button id="night" class="time">Phố lên đèn</button><button id="auto" class="time">⟳ Ngày ↔ đêm</button></div>
+<div id="ui"><select id="place"><option value="">📍 Đến nơi…</option></select><button id="tour">🚶 Dạo quanh hồ</button><button id="fly">▶ Bay lại</button><button id="snd" title="Nhạc nền và âm thanh phố">🔇 Nhạc</button><select id="qSel" title="Chất lượng hình" aria-label="Chất lượng hình"><option value="auto">⚙ Tự động</option><option value="3">⚙ Cao</option><option value="2">⚙ Vừa</option><option value="1">⚙ Nhẹ</option><option value="0">⚙ Rất nhẹ</option></select><select id="timeSel" aria-label="Thời điểm"><option value="" disabled>Thời điểm</option><option value="real">🕒 Giờ thật</option><option value="day">☀ Ban ngày</option><option value="dusk">🌇 Chiều tà</option><option value="night">🌙 Phố lên đèn</option><option value="auto">⟳ Ngày ↔ đêm</option></select><button id="real" class="time" title="Theo giờ thật của bạn">🕒 Giờ thật</button><button id="day" class="time">Ban ngày</button><button id="dusk" class="time">Chiều tà</button><button id="night" class="time">Phố lên đèn</button><button id="auto" class="time">⟳ Ngày ↔ đêm</button></div>
 <div id="cap"></div>
 <div id="touchHelp">1 ngón: xoay · 2 ngón: thu phóng, dời<br>Chạm đúp vào chỗ bất kỳ: lấy làm tâm xoay</div>
 <div id="help">Nhấp đúp vào chỗ bất kỳ: lấy làm tâm xoay<br>Kéo chuột trái: xoay quanh tâm · Kéo chuột phải: dời tâm<br>Cuộn: tiến/lùi về phía con trỏ<br>W A S D / mũi tên: đi · Q E: quay · R F: lên/xuống · Shift: nhanh</div>
-<script type="module" src="./src/main.js?v=052fcaf0"></script>
+<script type="module" src="./src/main.js?v=48e1af29"></script>
 </body>
 </html>
