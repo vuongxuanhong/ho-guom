@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js?v=bcc5e077';
-import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js?v=bcc5e077';
-import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js?v=bcc5e077';
-import { finalize, slab } from './ground.js?v=bcc5e077';
-import { signGeo } from './signs.js?v=bcc5e077';
-import { banyan, willow, shrub, topiary, streetTree } from './trees.js?v=bcc5e077';
+import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js?v=20604837';
+import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js?v=20604837';
+import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js?v=20604837';
+import { finalize, slab } from './ground.js?v=20604837';
+import { signGeo } from './signs.js?v=20604837';
+import { banyan, willow, shrub, topiary, streetTree } from './trees.js?v=20604837';
 
 const V2 = (x, z) => new THREE.Vector2(x, z);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -323,21 +323,45 @@ function buuDien(b) {
   f.box(2.6, 0.5, L, -D / 2 - 1.2, 3.4, 0, 'plaster', 0xe6decc); // canopy
   f.geo(signGeo(0, 14, 1.1), 'sign', 0xffffff, -D / 2 - 2.52, 3.65, 0, 0, -Math.PI / 2, 0);
   // clock tower at north end
-  const t = f.frame(-D / 2 + 3.5, 0, -L / 2 + 3.5, 0);
+  const t = f.frame(-D / 2 + 3.5, 0, -L / 2 + 3.5, 0); const faces = [];
   t.box(7, H + 9, 7, 0, 0, 0, 'plaster', 0xe0d8c6, 0, 1);
   for (const ry of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     t.geo(new THREE.CylinderGeometry(1.7, 1.7, 0.2, 32), 'plaster', 0xf8f6ee, Math.sin(ry) * 3.55, H + 5.5, Math.cos(ry) * 3.55, Math.PI / 2, ry, 0);
     t.geo(new THREE.TorusGeometry(1.7, 0.12, 6, 32), 'metal', 0x2a2a2a, Math.sin(ry) * 3.62, H + 5.5, Math.cos(ry) * 3.62, 0, ry, 0);
-    // hands (10:10)
-    const hf = t.frame(Math.sin(ry) * 3.72, H + 5.5, Math.cos(ry) * 3.72, ry);
-    hf.boxC(0.12, 1.0, 0.04, -0.3, 0.38, 0, 'metal', 0x1a1a1a, 0, 0, 0.8);
-    hf.boxC(0.1, 1.4, 0.04, 0.45, 0.5, 0, 'metal', 0x1a1a1a, 0, 0, -0.8);
+    // hour marks are baked; the dial and the moving hands are made by makeClock()
+    const hf = t.frame(Math.sin(ry) * 3.72, H + 5.5, Math.cos(ry) * 3.72, ry); faces.push(hf.m.clone());
     for (let h = 0; h < 12; h++) { const a = h / 12 * Math.PI * 2; hf.boxC(0.08, 0.25, 0.03, Math.sin(a) * 1.45, Math.cos(a) * 1.45, 0, 'metal', 0x222222, 0, 0, -a); }
   }
   t.box(7.6, 0.6, 7.6, 0, H + 9, 0, 'plaster', 0xeee6d4);
   t.cylB(0.06, 0.06, 4, 6, 0, H + 9.6, 0, 'metal', 0x888888); // flag pole
   t.boxC(0.02, 1.0, 1.5, 0, H + 13.0, 0.75, 'flag', 0xffffff);
-  return { reserve: { x: 112, z: 34, hw: D / 2 + 3, hd: L / 2 + 1 } };
+  return { faces, reserve: { x: 112, z: 34, hw: D / 2 + 3, hd: L / 2 + 1 } };
+}
+
+// live clock on the post-office tower: a dial that glows at night and hands driven by the real time
+function makeClock(scene, faces) {
+  const dialMat = new THREE.MeshStandardMaterial({ color: 0xf8f6ee, roughness: 0.75, emissive: 0xfff0c8, emissiveIntensity: 0 });
+  const handMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.45, metalness: 0.4 });
+  const secMat = new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.5 });
+  const hand = (w, len, tail, d) => { const g = new THREE.BoxGeometry(w, len + tail, d); g.translate(0, (len - tail) / 2, 0); return g; };
+  const gH = hand(0.17, 0.92, 0.2, 0.04), gM = hand(0.11, 1.38, 0.24, 0.035), gS = hand(0.035, 1.42, 0.32, 0.02);
+  const gHub = new THREE.CylinderGeometry(0.11, 0.11, 0.16, 16).rotateX(Math.PI / 2), gDial = new THREE.CircleGeometry(1.6, 48);
+  const sets = faces.map(m => {
+    const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(m);
+    const mk = (geo, mat, z) => { const o = new THREE.Mesh(geo, mat); o.position.z = z; g.add(o); return o; };
+    mk(gDial, dialMat, -0.055);
+    const h = mk(gH, handMat, 0.04), mi = mk(gM, handMat, 0.08), sc = mk(gS, secMat, 0.11); mk(gHub, handMat, 0.06);
+    scene.add(g); return { h, mi, sc };
+  });
+  return {
+    update(d, night) {
+      const sec = d.getSeconds(), min = d.getMinutes() + sec / 60, hr = (d.getHours() % 12) + min / 60;
+      for (const o of sets) { // rotation about the dial normal; clockwise as seen from the street
+        o.h.rotation.z = -hr / 12 * Math.PI * 2; o.mi.rotation.z = -min / 60 * Math.PI * 2; o.sc.rotation.z = -sec / 60 * Math.PI * 2;
+      }
+      dialMat.emissiveIntensity = night * 0.85;
+    },
+  };
 }
 
 // ---------------- NHÀ THỜ LỚN ----------------
@@ -449,7 +473,7 @@ export function buildLandmarks(scene, M) {
   const ns = ngocSon(b, st, M);
   const tt = thuyTa(b, st);
   const hp = hoaPhong(b);
-  const bd = buuDien(b);
+  const bd = buuDien(b); const clock = makeClock(scene, bd.faces);
   const nt = nhaTho(b);
   const hcm = hamCaMap(b);
   const trt = trangTien(b);
@@ -475,7 +499,7 @@ export function buildLandmarks(scene, M) {
     { type: 'loc', x: -8 - 6, y: 0.6, z: 18 - 3, ry: 2.5, s: 0.8 },
   ];
   return {
-    rua, ns, tt, hp, trees,
+    rua, ns, tt, hp, trees, clock,
     reserve: [tt.reserve, hp.reserve, bd.reserve, nt.reserve, hcm.reserve, trt.reserve, bk.reserve],
     setNight(n) { for (const { s, I } of spots) { s.intensity = n * I; s.visible = n > 0.05; } },
   };

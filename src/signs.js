@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasTex } from './util.js?v=bcc5e077';
+import { canvasTex } from './util.js?v=20604837';
 
 // sign texts; slot index = position in list
 export const SIGNS = [

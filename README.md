@@ -11,7 +11,7 @@ Kể cả texture (gạch, ngói, lá cây, biển hiệu) cũng được vẽ b
 ## Có gì trong sa bàn
 
 - **Quanh hồ:** Tháp Rùa, cầu Thê Húc, đền Ngọc Sơn, Tháp Bút, Đài Nghiên, nhà Thủy Tạ, tháp Hòa Phong.
-- **Phố xung quanh:** Bưu điện Hà Nội, Nhà thờ Lớn, Hàm Cá Mập, Tràng Tiền Plaza, đền Bà Kiệu.
+- **Phố xung quanh:** Bưu điện Hà Nội (đồng hồ trên tháp chạy theo giờ thật, mặt đồng hồ sáng về đêm), Nhà thờ Lớn, Hàm Cá Mập, Tràng Tiền Plaza, đền Bà Kiệu.
 - **Nhà ống:** cửa hàng ở tầng trệt có không gian bên trong, ban công chuồng cọp, bồn nước inox trên mái.
 - **Vỉa hè:** xe máy, trà đá ghế nhựa, cột điện dây chằng chịt, xích lô, xe đạp chở hoa, xe điện.
 - **Theo giờ thật:** mặc định mặt trời chạy theo đồng hồ của người xem, theo độ cao mặt trời thật ở Hà Nội đúng ngày hôm đó. Buổi chiều muộn là chiều tà, buổi tối thì phố lên đèn. Các nút Ban ngày, Chiều tà, Phố lên đèn để chọn tay; nút 🕒 để quay lại giờ thật.

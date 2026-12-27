@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Store, B, rr, ri, rand, srand, pick, canvasTex, clamp } from './util.js?v=bcc5e077';
-import { lakeR, ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, SW_IN, WATER_Y } from './layout.js?v=bcc5e077';
-import { plantTrees } from './trees.js?v=bcc5e077';
-import { signGeo, SIGNS } from './signs.js?v=bcc5e077';
+import { Store, B, rr, ri, rand, srand, pick, canvasTex, clamp } from './util.js?v=20604837';
+import { lakeR, ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, SW_IN, WATER_Y } from './layout.js?v=20604837';
+import { plantTrees } from './trees.js?v=20604837';
+import { signGeo, SIGNS } from './signs.js?v=20604837';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const mat4 = (x, y, z, ry = 0, s = 1, rz = 0) => new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz, 'YXZ')), V3(s, s, s));

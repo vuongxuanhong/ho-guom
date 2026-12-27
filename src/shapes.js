@@ -1,6 +1,6 @@
 // reusable procedural shapes: Vietnamese curved roofs, arches, balusters, rails
 import * as THREE from 'three';
-import { B } from './util.js?v=bcc5e077';
+import { B } from './util.js?v=20604837';
 
 // Curved hip roof (mái đao cong). Footprint W x D (incl. overhang), height H.
 // sag: concavity, curl: corner lift (m), thick: slab thickness
