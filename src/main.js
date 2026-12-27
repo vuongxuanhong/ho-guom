@@ -6,16 +6,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeMaterials, applyNight } from './materials.js';
-import { buildGround } from './ground.js';
-import { buildLandmarks } from './landmarks.js';
-import { makeSignAtlas } from './signs.js';
-import { plantTrees } from './trees.js';
-import { buildStreet } from './street.js';
-import { buildCity } from './buildings.js';
-import { buildTour } from './tour.js';
-import { lakePts, WATER_Y, BOARD } from './layout.js';
-import { clamp, lerp, smooth, fbm } from './util.js';
+import { makeMaterials, applyNight } from './materials.js?v=bcc5e077';
+import { buildGround } from './ground.js?v=bcc5e077';
+import { buildLandmarks } from './landmarks.js?v=bcc5e077';
+import { makeSignAtlas } from './signs.js?v=bcc5e077';
+import { plantTrees } from './trees.js?v=bcc5e077';
+import { buildStreet } from './street.js?v=bcc5e077';
+import { buildCity } from './buildings.js?v=bcc5e077';
+import { buildTour } from './tour.js?v=bcc5e077';
+import { lakePts, WATER_Y, BOARD } from './layout.js?v=bcc5e077';
+import { clamp, lerp, smooth, fbm } from './util.js?v=bcc5e077';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
@@ -383,7 +383,7 @@ let autoTime = false;
 const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 function markTime(id) {
   for (const b of document.querySelectorAll('#ui .time')) b.classList.toggle('on', b.id === id);
-  const r = document.getElementById('real'); if (r) r.textContent = realTime ? '🕒 ' + hhmm(now()) : '🕒 Giờ thật';
+  const r = document.getElementById('real'); if (r && r.classList) r.textContent = realTime ? '🕒 ' + hhmm(now()) : '🕒 Giờ thật';
 }
 const ui = document.getElementById('ui');
 if (ui) {

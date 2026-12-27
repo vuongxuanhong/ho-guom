@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasTex, noiseFill, fbm, rand, rr, clamp } from './util.js';
+import { canvasTex, noiseFill, fbm, rand, rr, clamp } from './util.js?v=bcc5e077';
 
 function std(o) { return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, ...o }); }
 function rep(t, s) { t.repeat.set(s, s); return t; }

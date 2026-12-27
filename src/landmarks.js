@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js';
-import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js';
-import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js';
-import { finalize, slab } from './ground.js';
-import { signGeo } from './signs.js';
-import { banyan, willow, shrub, topiary, streetTree } from './trees.js';
+import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js?v=bcc5e077';
+import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js?v=bcc5e077';
+import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js?v=bcc5e077';
+import { finalize, slab } from './ground.js?v=bcc5e077';
+import { signGeo } from './signs.js?v=bcc5e077';
+import { banyan, willow, shrub, topiary, streetTree } from './trees.js?v=bcc5e077';
 
 const V2 = (x, z) => new THREE.Vector2(x, z);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);

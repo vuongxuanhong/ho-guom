@@ -40,6 +40,7 @@ python3 serve.py 8765   # rồi mở http://localhost:8765
 ```
 
 `serve.py` tắt cache của trình duyệt, để mỗi lần sửa code xong chỉ cần tải lại trang.
+Trước khi commit, chạy `python3 tools/stamp.py`. Lệnh này gắn mã phiên bản vào đường dẫn các module, để người xem trên GitHub Pages không bị lẫn file cũ trong bộ nhớ đệm với file mới.
 three.js r188 đã được đưa sẵn vào `vendor/three` (chỉ gồm các file cần dùng, kèm giấy phép MIT của three.js).
 
 Chụp ảnh tự động (cần `npm i` để có playwright-core, và Chrome):
