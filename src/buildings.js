@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=9fa16408';
-import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=9fa16408';
-import { signGeo, SIGNS, NAMED, FACADES } from './signs.js?v=9fa16408';
+import { Store, B, rr, ri, rand, srand, pick } from './util.js?v=27ca3b94';
+import { ROAD, roadPt, roadFrame, roadR, GROUND_Y, BOARD, SW_OUT, RADIALS, ptInPoly } from './layout.js?v=27ca3b94';
+import { signGeo, SIGNS, NAMED, FACADES } from './signs.js?v=27ca3b94';
 const SHOP_SIGNS = SIGNS.findIndex(s => s.street);
-import { vnRoof } from './shapes.js?v=9fa16408';
+import { vnRoof } from './shapes.js?v=27ca3b94';
 
 const WALL = [0xe9c46a, 0xeac07a, 0xe8b84a, 0xf0d890, 0xe8d9b5, 0xdcc6a0, 0xd9d4c4, 0xf2efe6, 0xc9d8cf, 0xe8c8b8, 0xb9cfd8, 0xe3b65a, 0xd8a860, 0xcfc5b0, 0xe2b04c, 0xf0c878];
 const SHUTTER = [0x3f6b4a, 0x2f5a4a, 0x6b4a2f, 0x4a6b72, 0x5a3a22, 0x7a8a6a];
@@ -15,6 +15,7 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
   const fh = rr(3.3, 3.7); const gh = rr(3.6, 4.2); // floor heights
   const photo = opt.photo; // upper floors shown by a rectified street photo
   const H = photo ? gh + w * photo.aspect - 0.15 : gh + (floors - 1) * fh;
+  const Hb = photo ? H - (H - gh) * (photo.top || 0) : H; // body top: photo's sky-keyed part stands free above it
   const old = photo ? false : opt.old ?? (floors <= 3 && rand() < 0.55);
   const detail = opt.detail ?? 1;
   const GOODS = [0xc0392b, 0x2e86c1, 0xf4d03f, 0x27ae60, 0xecf0f1, 0x8e44ad, 0xe67e22, 0x6d4c41];
@@ -24,7 +25,7 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
   } else {
     // upper body + rear part of ground floor; the shop is a real recess
     const R = rr(3.8, 6.5); // shop depth
-    b.box(w - 0.04, H - gh + 0.2, depth, 0, gh - 0.2, -depth / 2, 'plaster', wall, 0, 2);
+    b.box(w - 0.04, Hb - gh + 0.2, depth, 0, gh - 0.2, -depth / 2, 'plaster', wall, 0, 2);
     b.box(w - 0.04, gh - 0.2, depth - R, 0, 0, -R - (depth - R) / 2, 'plaster', wall, 0, 2);
     const iw = w - 0.44; // interior width
     for (const s2 of [-1, 1]) b.box(0.2, gh - 0.2, R, s2 * (w / 2 - 0.12), 0, -R / 2, 'plaster', wall, 0, 2);
@@ -69,6 +70,7 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
   if (opt.shops) opt.shops.push({ w });
   const slot = opt.sign ?? ri(2, SHOP_SIGNS - 1);
   const sw = Math.min(w - 0.2, 6.5);
+  if (opt.out) { opt.out.gh = gh; opt.out.sw = sw; }
   b.box(sw + 0.1, 0.95, 0.12, 0, gh - 1.0, 0.32, 'metal', 0x333333);
   b.geo(signGeo(slot, sw, 0.85), 'sign', 0xffffff, 0, gh - 0.525, 0.39);
   // awning sometimes
@@ -130,8 +132,10 @@ export function tubeHouse(b, w, depth, floors, opt = {}) {
     if (detail && rand() < 0.45) { const ax = rr(-w / 2 + 0.6, w / 2 - 0.6); const ay = y0 + rr(1.9, 2.6); b.box(0.8, 0.55, 0.3, ax, ay, 0.2, 'plastic', 0xe6e6e2); b.cyl(0.2, 0.2, 0.02, 12, ax - 0.12, ay + 0.28, 0.36, 'metal', 0x555555, Math.PI / 2); }
   }
   // cornice / parapet & roof
-  b.box(w, 0.3, 0.3, 0, H - 0.1, 0.1, 'plaster', 0xf4f0e6);
-  if (old) {
+  if (!photo) b.box(w, 0.3, 0.3, 0, H - 0.1, 0.1, 'plaster', 0xf4f0e6);
+  if (photo) {
+    b.box(w - 0.4, 0.06, depth - 0.3, 0, Hb + 0.02, -depth / 2, 'rough', 0x8a8478); // flat roof behind the photo
+  } else if (old) {
     // pitched tile roof sloping to street
     const rf = b.frame(0, H + 0.1, -depth * 0.25);
     const g = new THREE.BoxGeometry(w, 0.12, depth * 0.62);
@@ -207,6 +211,12 @@ export function buildCity(scene, M, ground, lm) {
     let a = R0[0], acc = 0; while (acc < d) { const a2 = a + R0[1] * 0.002; acc += ringLen(a, a2); a = a2; }
     ringT.push({ n, p: roadPt(a, front), used: false });
   }
+  for (const f of FACADES) {
+    const R0 = RING[f.street]; if (!R0) continue;
+    const d = R0[2] + (Math.ceil(f.no / 2) - 1) * 4.8;
+    let a = R0[0], acc = 0; while (acc < d) { const a2 = a + R0[1] * 0.002; acc += ringLen(a, a2); a = a2; }
+    ringT.push({ n: f, photo: f, p: roadPt(a, front), used: false });
+  }
   const radT = new Map(); // 'street|side' -> sorted targets {s, sign|photo}
   const addRT = (street, no, item) => {
     const side = no % 2 ? -1 : 1, k = street + '|' + side;
@@ -214,9 +224,10 @@ export function buildCity(scene, M, ground, lm) {
     radT.get(k).push({ s: Math.min(85, 18 + (Math.ceil(no / 2) - 1) * 3.4), ...item });
   };
   for (const n of NAMED) if (!RING[n.street]) addRT(n.street, n.no, { sign: n.slot });
-  for (const f of FACADES) addRT(f.street, f.no, { photo: f });
+  for (const f of FACADES) if (f.street && !RING[f.street]) addRT(f.street, f.no, { photo: f });
   for (const a of radT.values()) a.sort((x, y) => x.s - y.s);
   const placed = [];
+  const ringHouses = [];
   while (th < Math.PI) {
     const w = rr(3.6, 6.5);
     // advance angle by width
@@ -228,12 +239,36 @@ export function buildCity(scene, M, ground, lm) {
     if (!nearRadial(p.x, p.y, 4.5 + SW_OUT) && !inReserve(p.x, p.y, 2) && !inReserve(cx, cz, 0) && p.x > BOARD.x0 + 3 && p.x < BOARD.x1 - 3 && p.y > BOARD.z0 + 3 && p.y < BOARD.z1 - 3) {
       const ry = Math.atan2(inward.x, inward.y); // local +z -> inward
       const floors = ri(2, 6) + (rand() < 0.15 ? 2 : 0);
-      const tg = ringT.find(t => !t.used && t.p.distanceTo(p) < w / 2 + 16);
-      if (tg) { tg.used = true; placed.push(tg.n.t); }
-      const H = tubeHouse(b.frame(p.x, GROUND_Y, p.y, ry), w, depth, floors, tg ? { sign: tg.n.slot } : {});
+      let tg = null; for (const t of ringT) if (!t.used && t.p.distanceTo(p) < w / 2 + 16 && (!tg || t.p.distanceTo(p) < tg.p.distanceTo(p))) tg = t;
+      if (tg) { tg.used = true; placed.push(tg.photo ? tg.photo.name : tg.n.t); }
+      const out = {};
+      const H = tubeHouse(b.frame(p.x, GROUND_Y, p.y, ry), w, depth, floors, tg ? { sign: tg.n.slot, photo: tg.photo, out } : { out });
+      ringHouses.push({ p: p.clone(), ry, named: !!tg, ...out });
       houses.push({ x: p.x, z: p.y, ry, w, depth, H }); facades.push({ p: p.clone(), n: inward.clone(), t: fr.t.clone(), w });
     }
     th = th2;
+  }
+  // ring shops that found no house in passing: put their board on the nearest house still carrying a generic one
+  for (const t of ringT) {
+    if (t.used || t.photo) continue;
+    let best = null; for (const h of ringHouses) if (!h.named && (!best || h.p.distanceTo(t.p) < best.p.distanceTo(t.p))) best = h;
+    if (!best || best.p.distanceTo(t.p) > 40) continue;
+    best.named = true; t.used = true; placed.push(t.n.t);
+    b.frame(best.p.x, GROUND_Y, best.p.y, best.ry).geo(signGeo(t.n.slot, best.sw, 0.85), 'sign', 0xffffff, 0, best.gh - 0.525, 0.4);
+  }
+  // ---- the row of houses facing Quảng trường Đông Kinh Nghĩa Thục (north edge) ----
+  if (lm.squareRow) {
+    const { x0, x1, z } = lm.squareRow; const row = FACADES.filter(f => f.square).sort((a, c) => a.square - c.square);
+    let x = x0; const startPhotos = x0 + 6; let k = 0;
+    while (x < x1 - 3) {
+      const f = x >= startPhotos ? row[k] : null; const w = f ? f.w : rr(4, 6);
+      if (x + w > x1) break;
+      const depth = rr(12, 15), cx = x + w / 2;
+      const H = tubeHouse(b.frame(cx, GROUND_Y, z, 0), w, depth, ri(3, 5), f ? { photo: f, sign: f.slot, detail: 1 } : { detail: 1 });
+      houses.push({ x: cx, z, ry: 0, w, depth, H }); facades.push({ p: new THREE.Vector2(cx, z), n: new THREE.Vector2(0, 1), t: new THREE.Vector2(1, 0), w });
+      if (f) { placed.push(f.name); k++; }
+      x += w;
+    }
   }
   // ---- along radial streets ----
   for (const r of radials) {
@@ -244,7 +279,7 @@ export function buildCity(scene, M, ground, lm) {
       while (s < 400) {
         let w = rr(3.6, 6);
         const ph = pend.find(t => t.photo && t.s <= s + w);
-        if (ph) w = 4.9;
+        if (ph) w = ph.photo.w || 4.9;
         const p = r.f.p.clone().addScaledVector(r.dir, s + w / 2).addScaledVector(r.perp, side * off);
         if (p.x < BOARD.x0 + 4 || p.x > BOARD.x1 - 4 || p.y < BOARD.z0 + 4 || p.y > BOARD.z1 - 4) break;
         const n = r.perp.clone().multiplyScalar(-side); // facade faces the street

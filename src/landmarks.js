@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js?v=9fa16408';
-import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js?v=9fa16408';
-import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js?v=9fa16408';
-import { finalize, slab } from './ground.js?v=9fa16408';
-import { signGeo } from './signs.js?v=9fa16408';
-import { banyan, willow, shrub, topiary, streetTree } from './trees.js?v=9fa16408';
+import { Store, B, rr, rand, srand, pick, canvasTex } from './util.js?v=27ca3b94';
+import { lakeR, WATER_Y, GROUND_Y, ROAD, roadPt, roadFrame, roadR } from './layout.js?v=27ca3b94';
+import { vnRoof, vnRoofGeo, archGeo, archFrameGeo, railing, bez2 } from './shapes.js?v=27ca3b94';
+import { finalize, slab } from './ground.js?v=27ca3b94';
+import { signGeo } from './signs.js?v=27ca3b94';
+import { banyan, willow, shrub, topiary, streetTree } from './trees.js?v=27ca3b94';
 
 const V2 = (x, z) => new THREE.Vector2(x, z);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -414,7 +414,8 @@ function dongKinhSquare(b) {
   }
   for (const x of [-5, 5]) for (const z of [-4, 5]) f.box(2.2, 0.45, 0.5, x, 0, z, 'stone', 0x8f8a80); // stone benches
   f.box(1.2, 2.6, 0.5, 0, 0, -9, 'stone', 0x6e6a62); // memorial stele
-  return { trees, reserve: { x: 20, z: -196, hw: 25, hd: 15 } };
+  // houses along the north edge are built by buildCity (squareRow); keep fillers out of that strip too
+  return { trees, reserve: { x: 20, z: -203, hw: 25, hd: 22 }, row: { x0: -4, x1: 44, z: -211.2 } };
 }
 
 // ---------------- TRÀNG TIỀN PLAZA ----------------
@@ -499,6 +500,7 @@ export function buildLandmarks(scene, M) {
   ];
   return {
     rua, ns, tt, hp, trees, clock,
+    squareRow: hcm.row,
     reserve: [tt.reserve, hp.reserve, bd.reserve, nt.reserve, hcm.reserve, trt.reserve, bk.reserve],
     setNight(n) { for (const { s, I } of spots) { s.intensity = n * I; s.visible = n > 0.05; } },
   };

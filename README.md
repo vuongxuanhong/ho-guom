@@ -2,7 +2,7 @@
 
 Một sa bàn thu nhỏ Hồ Hoàn Kiếm và các phố quanh hồ, dựng bằng [three.js](https://threejs.org).
 Mọi hình khối đều được sinh ra từ code: không dùng mô hình dựng sẵn, không có hình người.
-Texture (gạch, ngói, lá cây, biển hiệu) được vẽ bằng canvas lúc chạy. Riêng vài mặt tiền nhà ống ở Tràng Tiền và Hàng Gai
+Texture (gạch, ngói, lá cây, biển hiệu) được vẽ bằng canvas lúc chạy. Riêng 13 mặt tiền nhà ống (Tràng Tiền, Hàng Gai, Hàng Đào, Lê Thái Tổ, Hàng Khay, dãy nhà quanh quảng trường Đông Kinh Nghĩa Thục)
 dùng ảnh thật có giấy phép tự do (xem [Nguồn ảnh](#nguồn-ảnh)).
 
 **Xem trực tiếp:** https://vuongxuanhong.github.io/ho-guom/
@@ -14,6 +14,7 @@ dùng ảnh thật có giấy phép tự do (xem [Nguồn ảnh](#nguồn-ảnh)
 - **Quanh hồ:** Tháp Rùa, cầu Thê Húc, đền Ngọc Sơn, Tháp Bút, Đài Nghiên, nhà Thủy Tạ, tháp Hòa Phong.
 - **Phố xung quanh:** Bưu điện Hà Nội (đồng hồ trên tháp chạy theo giờ thật, mặt đồng hồ sáng về đêm), Nhà thờ Lớn, quảng trường Đông Kinh Nghĩa Thục (toà "Hàm cá mập" đã phá dỡ năm 2025), Tràng Tiền Plaza, đền Bà Kiệu.
 - **Cửa hàng thật:** hơn 30 biển hiệu đặt theo số nhà thật, đúng phố, đúng bên chẵn lẻ: Café Đinh (13 Đinh Tiên Hoàng), L'Espace (24 Tràng Tiền), Kem Tràng Tiền (44, vì cửa hàng số 35 đã đóng 9/2026), phố sách Đinh Lễ, Phở Bưng (8 Hàng Trống), lụa Hàng Gai… Biển phố cổ theo quy chế: gỗ sẫm chữ vàng, gắn trên cửa tầng trệt. Khoảng cách số nhà được thu ngắn cho vừa sa bàn.
+- **Nhạc nền và âm thanh phố:** tự tổng hợp bằng Web Audio, không dùng file âm thanh. Tiếng gảy kiểu đàn tranh trên thang ngũ cung (có luyến nhấn, vê cuối câu), nền ngân kiểu đàn bầu; xe máy và còi to dần khi máy quay xuống thấp, chim hót ban ngày, dế kêu ban đêm. Bật ở lần chạm đầu tiên, nút 🔊 Nhạc để tắt.
 - **Nhà ống:** cửa hàng ở tầng trệt có không gian bên trong, ban công chuồng cọp, bồn nước inox trên mái.
 - **Vỉa hè:** xe máy, trà đá ghế nhựa, cột điện dây chằng chịt, xích lô, xe đạp chở hoa, xe điện.
 - **Theo giờ thật:** mặc định mặt trời chạy theo đồng hồ của người xem, theo độ cao mặt trời thật ở Hà Nội đúng ngày hôm đó. Buổi chiều muộn là chiều tà, buổi tối thì phố lên đèn. Các nút Ban ngày, Chiều tà, Phố lên đèn để chọn tay; nút 🕒 để quay lại giờ thật.
@@ -66,9 +67,13 @@ Chụp ảnh tự động (cần `npm i` để có playwright-core, và Chrome):
 
 ## Nguồn ảnh
 
-Ảnh mặt tiền trong `assets/facades/` được cắt phần tầng trên và nắn phối cảnh từ ảnh trên Wikimedia Commons:
+Ảnh mặt tiền trong `assets/facades/` lấy từ Wikimedia Commons, đã cắt phần tầng trên, nắn phối cảnh và xoá nền trời. Ảnh CC BY-SA đã chỉnh sửa phát hành theo cùng giấy phép.
 
-- Nhà 14 và 16 Tràng Tiền: [Số 12-18, Tràng Tiền, Hà Nội 001.JPG](https://commons.wikimedia.org/wiki/File:S%E1%BB%91_12-18,_Tr%C3%A0ng_Ti%E1%BB%81n,_H%C3%A0_N%E1%BB%99i_001.JPG), Phan Minh Tuấn, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Ảnh đã chỉnh sửa phát hành theo cùng giấy phép.
-- Hai nhà phố Hàng Gai: [Hang Gai Street (9753914924).jpg](https://commons.wikimedia.org/wiki/File:Hang_Gai_Street_(9753914924).jpg), Gary Todd, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Phan Minh Tuấn, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): nhà 14, 16 Tràng Tiền
+- Gary Todd, [CC0](https://creativecommons.org/publicdomain/zero/1.0/): hai nhà Hàng Gai
+- Larry, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/): nhà Hàng Đào
+- Alexey Komarov, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): nhà 6 Lê Thái Tổ
+- Dekcuf, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/): hai nhà Hàng Khay
+- lumoplank, [CC0](https://creativecommons.org/publicdomain/zero/1.0/): dãy năm nhà nhìn ra quảng trường Đông Kinh Nghĩa Thục
 
-Chi tiết trong [assets/facades/CREDITS.md](assets/facades/CREDITS.md).
+Tên file gốc và đường dẫn trong [assets/facades/CREDITS.md](assets/facades/CREDITS.md).

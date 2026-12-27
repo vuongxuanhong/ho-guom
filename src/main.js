@@ -6,16 +6,17 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeMaterials, applyNight } from './materials.js?v=9fa16408';
-import { buildGround } from './ground.js?v=9fa16408';
-import { buildLandmarks } from './landmarks.js?v=9fa16408';
-import { makeSignAtlas, makeFacadeMats } from './signs.js?v=9fa16408';
-import { plantTrees } from './trees.js?v=9fa16408';
-import { buildStreet } from './street.js?v=9fa16408';
-import { buildCity } from './buildings.js?v=9fa16408';
-import { buildTour } from './tour.js?v=9fa16408';
-import { lakePts, WATER_Y, BOARD } from './layout.js?v=9fa16408';
-import { clamp, lerp, smooth, fbm } from './util.js?v=9fa16408';
+import { makeMaterials, applyNight } from './materials.js?v=27ca3b94';
+import { buildGround } from './ground.js?v=27ca3b94';
+import { buildLandmarks } from './landmarks.js?v=27ca3b94';
+import { makeSignAtlas, makeFacadeMats } from './signs.js?v=27ca3b94';
+import { plantTrees } from './trees.js?v=27ca3b94';
+import { buildStreet } from './street.js?v=27ca3b94';
+import { Sound } from './audio.js?v=27ca3b94';
+import { buildCity } from './buildings.js?v=27ca3b94';
+import { buildTour } from './tour.js?v=27ca3b94';
+import { lakePts, WATER_Y, BOARD } from './layout.js?v=27ca3b94';
+import { clamp, lerp, smooth, fbm } from './util.js?v=27ca3b94';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
@@ -109,6 +110,7 @@ composer.addPass(new OutputPass());
 // ---------- time of day ----------
 // tod: 0..1  (0.25 = 6h sunrise, 0.5 noon, 0.75 = 18h sunset)
 const env = { tod: 0.4, night: 0 };
+const sound = new Sound();
 const pmrem = new THREE.PMREMGenerator(renderer);
 let envRT = null, lastEnvTod = -1;
 const sunDir = new THREE.Vector3();
@@ -405,6 +407,14 @@ if (ui) {
   const th = document.getElementById('touchHelp');
   if (th && matchMedia('(pointer: coarse)').matches && !SHOT) { th.style.display = 'block'; setTimeout(() => th.style.opacity = 0, 6000); setTimeout(() => th.remove(), 7000); }
   ui.querySelector('#fly').onclick = () => { stopTour(); flying = true; ft = 0; };
+  // sound: starts on the first tap/click anywhere (browsers need a gesture) unless the visitor muted it before
+  const sndBtn = ui.querySelector('#snd');
+  const sndLabel = () => { sndBtn.textContent = sound.on ? '🔊 Nhạc' : '🔇 Nhạc'; sndBtn.classList.toggle('on', sound.on); };
+  sndBtn.onclick = (e) => { e.stopPropagation(); sound.toggle(); localStorage.setItem('hg-sound', sound.on ? '1' : '0'); sndLabel(); };
+  if (!SHOT && localStorage.getItem('hg-sound') !== '0') {
+    const first = (e) => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); if (e.target === sndBtn) return; if (!sound.on) { sound.start(); sndLabel(); } };
+    addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
+  }
   ui.querySelector('#tour').onclick = () => touring ? stopTour() : startTour();
   const sel = ui.querySelector('#place');
   PLACES.forEach(([n], i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; sel.appendChild(o); });
@@ -423,6 +433,7 @@ function frame() {
   if (autoTime) setTod(env.tod + dt / 90);
   // follow the clock: the sun moves ~0.07° a minute, so every 20 s is plenty (env map rebuilds only every ~14 min)
   lm.clock.update(now(), env.night);
+  sound.update(camera.position.y, env.night);
   if (realTime && performance.now() - lastClock > 20000) { lastClock = performance.now(); setTod(clockTod()); markTime('real'); }
   navUpdate(dt);
   controls.update();
@@ -445,7 +456,7 @@ fitCamera();
 addEventListener('resize', () => { fitCamera(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
 // ---------- shot API ----------
-window.HG = { city,
+window.HG = { city, sound,
   ready: true,
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries }),
   fps: async (n = 60) => { const t = performance.now(); for (let i = 0; i < n; i++) { frame(); await new Promise(r => requestAnimationFrame(r)); } const dt = (performance.now() - t) / n; return { msPerFrame: dt.toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },

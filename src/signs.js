@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasTex } from './util.js?v=9fa16408';
+import { canvasTex } from './util.js?v=27ca3b94';
 
 // sign texts; slot index = position in list
 export const SIGNS = [
@@ -44,7 +44,6 @@ export const NAMED = [
   { street: 'Hàng Đào', no: 10, t: 'ĐÔNG KINH NGHĨA THỤC', s: 'Nhà số 10 · 1907', pal: WOOD },
   { street: 'Hàng Đào', no: 31, t: 'THỜI TRANG HÀNG ĐÀO', pal: WOOD },
   { street: 'Hàng Đào', no: 111, t: 'LA SOIE COFFEE', pal: WOOD },
-  { street: 'Cầu Gỗ', no: 116, t: 'CỘNG CÀ PHÊ', pal: ['#3d4a2c', '#e8dcb8'] },
   { street: 'Cầu Gỗ', no: 40, t: 'BÚN CHẢ', s: 'Cầu Gỗ', pal: WOOD },
   { street: 'Hàng Gai', no: 11, t: 'CAFÉ PHỐ CỔ', s: 'Cà phê trứng · ngắm hồ', pal: WOOD },
   { street: 'Hàng Gai', no: 61, t: 'TÂN MỸ DESIGN', s: 'Thêu tay · Lụa', pal: WOOD },
@@ -70,17 +69,29 @@ export const FACADES = [
   { name: 'trangtien-14', street: 'Tràng Tiền', no: 14, aspect: 1.172, t: 'PHÚ HƯNG', s: 'Tailor · Chuyên complet – vest', pal: ['#3a1410', '#f1dcc0'] },
   { name: 'hanggai-a', street: 'Hàng Gai', no: 20, aspect: 1.859, t: 'LỤA TƠ TẰM', s: 'Silk · Hàng Gai', pal: ['#4a2a16', '#f0c45a'] },
   { name: 'hanggai-b', street: 'Hàng Gai', no: 22, aspect: 1.672, t: 'THỜI TRANG', s: 'Áo dài · Khăn lụa', pal: ['#0f3d5c', '#ffffff'] },
+  { name: 'hangdao-a', ext: 'webp', top: 0.07, street: 'Hàng Đào', no: 35, aspect: 0.562, w: 6.2, t: 'CAO VƯỢNG', s: 'Thời trang · Bán buôn', pal: ['#4a2a16', '#f0c45a'] },
+  { name: 'lethaito-6', ext: 'webp', top: 0.0, street: 'Lê Thái Tổ', no: 6, aspect: 0.688, t: 'PIZZA – PASTA', s: 'Coffee · Restaurant', pal: ['#1d4d2a', '#f4ead0'] },
+  { name: 'hangkhay-a', ext: 'webp', top: 0.07, street: 'Hàng Khay', no: 21, aspect: 1.156, t: 'NHÀ THUỐC', s: 'Dược phẩm · Thiết bị y tế', pal: ['#0d47a1', '#ffffff'] },
+  { name: 'hangkhay-b', ext: 'webp', top: 0.22, street: 'Hàng Khay', no: 39, aspect: 1.531, t: 'LỤA – QUÀ LƯU NIỆM', s: 'Silk · Souvenir', pal: ['#4a2a16', '#f0c45a'] },
+  // the row on the north edge of Quảng trường Đông Kinh Nghĩa Thục (one photo, left to right)
+  { name: 'dkq-1', ext: 'webp', top: 0.21, square: 1, aspect: 1.35, w: 5.4, t: 'CỘNG CÀ PHÊ', s: '116 Cầu Gỗ', pal: ['#3d4a2c', '#e8dcb8'] },
+  { name: 'dkq-2', square: 2, aspect: 2.5, w: 3.4, t: 'TIỆM BÁNH', pal: ['#f5efe2', '#7a2a1a'] },
+  { name: 'dkq-3', square: 3, aspect: 2.042, w: 4.4, t: 'TRÀ SỮA – BÁNH KEM', pal: ['#7a1420', '#ffffff'] },
+  { name: 'dkq-4', ext: 'webp', top: 0.11, square: 4, aspect: 1.625, w: 5.6, t: 'NGÂN HÀNG', pal: ['#004d40', '#ffffff'] },
+  { name: 'dkq-5', ext: 'webp', top: 0.14, square: 5, aspect: 1.547, w: 6.4, t: 'SPA', s: 'Massage · Gội đầu', pal: ['#b71c1c', '#ffffff'] },
 ];
 FACADES.forEach(f => { f.slot = SIGNS.length; SIGNS.push(f); });
 export function makeFacadeMats(M) {
   const loader = new THREE.TextureLoader();
   for (const f of FACADES) {
-    const tex = loader.load('assets/facades/' + f.name + '.jpg');
+    const tex = loader.load('assets/facades/' + f.name + '.' + (f.ext || 'jpg'));
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    M['photo_' + f.name] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, vertexColors: true });
+    // webp ones have the sky keyed out: cut it with alphaTest so the roofline shows real sky behind
+    M['photo_' + f.name] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, vertexColors: true, alphaTest: f.ext ? 0.5 : 0, side: THREE.DoubleSide });
   }
 }
-export const ATLAS = { cols: 4, rows: 24, cw: 512, ch: 128 };
+export const ATLAS = { cols: 4, rows: 32, cw: 512, ch: 128 };
+if (SIGNS.length > ATLAS.cols * ATLAS.rows) console.warn('sign atlas full', SIGNS.length);
 
 export function makeSignAtlas(M) {
   const { cols, rows, cw, ch } = ATLAS;
